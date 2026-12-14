@@ -1,0 +1,46 @@
+<Window x:Class="HyperWard.Gui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="hyperward" Width="1100" Height="700" MinWidth="700" MinHeight="450"
+        WindowStartupLocation="CenterScreen">
+    <DockPanel>
+        <!-- Screen 3.1: the connection and policy banner, always visible. -->
+        <Border DockPanel.Dock="Top" Padding="8" BorderThickness="0,0,0,1"
+                BorderBrush="{x:Static SystemColors.ControlDarkBrush}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" VerticalAlignment="Top" Padding="10,3"
+                        Command="{Binding Reconnect}" Content="{Binding Reconnect.Label}"
+                        AutomationProperties.AutomationId="Reconnect" />
+                <StackPanel>
+                    <TextBlock Text="{Binding Banner}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="Banner" />
+                    <TextBlock Text="{Binding PolicySummary}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="PolicySummary" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <DataGrid DockPanel.Dock="Bottom" Height="170" ItemsSource="{Binding Activity.Entries}"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                  AutomationProperties.Name="Activity" AutomationProperties.AutomationId="Activity">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat=HH:mm:ss}" Width="70" />
+                <DataGridTextColumn Header="Operation" Binding="{Binding Operation, Mode=OneWay}" Width="150" />
+                <DataGridTextColumn Header="Target" Binding="{Binding Target, Mode=OneWay}" Width="150" />
+                <DataGridTextColumn Header="Result" Binding="{Binding Result, Mode=OneWay}" Width="230" />
+                <DataGridTextColumn Header="Message" Binding="{Binding Message, Mode=OneWay}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <ListBox DockPanel.Dock="Left" Width="200" ItemsSource="{Binding Screens}" SelectedItem="{Binding Current}"
+                 DisplayMemberPath="Title"
+                 AutomationProperties.Name="Screens" AutomationProperties.AutomationId="Screens" />
+
+        <ContentControl Content="{Binding Current}" Margin="8" Focusable="False" />
+    </DockPanel>
+</Window>

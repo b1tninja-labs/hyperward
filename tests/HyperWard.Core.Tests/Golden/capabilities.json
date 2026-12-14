@@ -1,0 +1,489 @@
+{
+  "protocol_version": 1,
+  "ops": [
+    {
+      "op": "whoami",
+      "tier": null,
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "capabilities",
+      "tier": null,
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "audit_tail",
+      "tier": "read",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "list_vms",
+      "tier": "read",
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "vm_power",
+      "tier": "operate",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "list_checkpoints",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "create_checkpoint",
+      "tier": "operate",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "apply_checkpoint",
+      "tier": "operate",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "delete_checkpoint",
+      "tier": "destructive",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "subscribe",
+      "tier": "read",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": true
+    },
+    {
+      "op": "get_vm_settings",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "get_thumbnail",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "get_guest_info",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "copy_file_to_guest",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "get_screen_size",
+      "tier": "read",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "type_text",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "press_keys",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "press_ctrl_alt_del",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "type_scancodes",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "move_mouse",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "click_mouse",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "scroll_mouse",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "create_vm",
+      "tier": "provision",
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [
+        "secure_boot_template"
+      ],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "modify_vm",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "written",
+      "unimplemented": [
+        "secure_boot_template",
+        "boot_order_generation_2"
+      ],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "get_host_settings",
+      "tier": "read",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "set_host_settings",
+      "tier": "provision",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "create_vhd",
+      "tier": "provision",
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "list_vm_disks",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "attach_vm_disk",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [
+        "read_only"
+      ],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "detach_vm_disk",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "list_vm_dvd_drives",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "add_vm_dvd_drive",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "insert_vm_dvd",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "eject_vm_dvd",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "remove_vm_dvd_drive",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "list_vswitches",
+      "tier": "read",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "create_vswitch",
+      "tier": "provision",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "delete_vswitch",
+      "tier": "destructive",
+      "names_vm": false,
+      "status": "written",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "list_vm_nics",
+      "tier": "read",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "add_vm_nic",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "connect_vm_nic",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "remove_vm_nic",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "export_vm",
+      "tier": "provision",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "import_vm",
+      "tier": "provision",
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "delete_vm",
+      "tier": "destructive",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": true,
+      "streams": false
+    },
+    {
+      "op": "guest_open",
+      "tier": "guest-exec",
+      "names_vm": true,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_hello",
+      "tier": null,
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_start",
+      "tier": "guest-exec",
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_read",
+      "tier": null,
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_write",
+      "tier": "guest-exec",
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_resize",
+      "tier": null,
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_kill",
+      "tier": null,
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    },
+    {
+      "op": "guest_close",
+      "tier": null,
+      "names_vm": false,
+      "status": "verified",
+      "unimplemented": [],
+      "expect_state": false,
+      "streams": false
+    }
+  ]
+}

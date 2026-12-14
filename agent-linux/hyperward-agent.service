@@ -1,0 +1,37 @@
+[Unit]
+Description=hyperward guest agent (frame protocol over AF_VSOCK)
+# There is no "vsock is ready" target. The transport is the hv_sock module (or built in); the modules-load.d
+# file the installer drops loads it at boot, and ExecStartPre loads it if it is still missing.
+After=systemd-modules-load.service local-fs.target
+Wants=systemd-modules-load.service
+# A restart loop on a kernel with no vsock should stop, not spin.
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+# Port 5000 is host service id 00001388-facb-11e6-bd58-64006a7986d3.
+ExecStartPre=-/sbin/modprobe hv_sock
+ExecStart=/usr/local/bin/hyperward-agent 5000
+# The agent exists to run host-requested commands as this account (root by default), and every child inherits
+# the unit's restrictions. So only options that cost a command nothing it legitimately needs are set here.
+# ProtectSystem, ProtectHome, PrivateTmp, PrivateDevices, a capability bounding set and RestrictAddressFamilies
+# would break guest-exec and are left out on purpose. NoNewPrivileges does stop setuid helpers (sudo, su) in a
+# child; the agent already runs as the account the commands should use. Remove it if the agent runs unprivileged
+# and commands rely on sudo.
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+ProtectClock=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0
+KillMode=control-group
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,93 @@
+<UserControl x:Class="HyperWard.Gui.Views.VmDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:gui="clr-namespace:HyperWard.Gui">
+    <UserControl.Resources>
+        <!-- A disabled control says why: as accessible help text, and as a tooltip that also shows while disabled. -->
+        <DataTemplate x:Key="ActionButton">
+            <Button Content="{Binding Label}" Command="{Binding}" Margin="0,0,6,6" Padding="10,3"
+                    ToolTip="{Binding Reason}" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.AutomationId="{Binding Id}"
+                    AutomationProperties.HelpText="{Binding Reason}">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="Wrap">
+            <WrapPanel />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
+            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
+        </StackPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="320" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,12,0">
+                <StackPanel>
+                    <Label Content="_Virtual machine" Target="{Binding ElementName=Machine}" Padding="0" />
+                    <ComboBox x:Name="Machine" ItemsSource="{Binding Machines.Rows}" SelectedItem="{Binding Machines.Selected}"
+                              DisplayMemberPath="Name"
+                              AutomationProperties.Name="Virtual machine" AutomationProperties.AutomationId="DetailMachine" />
+                    <TextBlock Text="{Binding Machines.Selected.State, StringFormat=State: {0}, Mode=OneWay}" Margin="0,8"
+                               AutomationProperties.AutomationId="DetailState" />
+                    <gui:ButtonsControl ItemsSource="{Binding PowerActions}" ItemTemplate="{StaticResource ActionButton}"
+                                  ItemsPanel="{StaticResource Wrap}" Focusable="False" />
+                    <ItemsControl ItemsSource="{Binding Settings}" Focusable="False" Margin="0,8,0,0"
+                                  AutomationProperties.Name="Settings">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <DockPanel Grid.Column="1">
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="{Binding Status}" Margin="0,4" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="DetailStatus" />
+                    <Label Content="_Name for a new checkpoint (optional)" Target="{Binding ElementName=NewName}" Padding="0" />
+                    <TextBox x:Name="NewName" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Name for a new checkpoint"
+                             AutomationProperties.HelpText="{Binding NameError, Mode=OneWay}"
+                             AutomationProperties.AutomationId="CheckpointName" />
+                    <TextBlock Text="{Binding NameError, Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                    <gui:ButtonsControl ItemsSource="{Binding Actions}" ItemTemplate="{StaticResource ActionButton}"
+                                  ItemsPanel="{StaticResource Wrap}" Focusable="False" />
+                </StackPanel>
+                <TreeView ItemsSource="{Binding Checkpoints}" SelectedItemChanged="OnCheckpointSelected"
+                          AutomationProperties.Name="Checkpoints" AutomationProperties.AutomationId="Checkpoints">
+                    <TreeView.ItemContainerStyle>
+                        <Style TargetType="TreeViewItem">
+                            <Setter Property="IsExpanded" Value="True" />
+                            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+                        </Style>
+                    </TreeView.ItemContainerStyle>
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" />
+                                <TextBlock Text="{Binding Created, Mode=OneWay}" Margin="10,0,0,0" />
+                            </StackPanel>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

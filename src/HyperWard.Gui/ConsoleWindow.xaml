@@ -1,0 +1,60 @@
+<Window x:Class="HyperWard.Gui.ConsoleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title, Mode=OneWay}" Width="1040" Height="840" MinWidth="480" MinHeight="360"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style x:Key="Action" TargetType="Button">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Padding" Value="10,3" />
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="8">
+            <WrapPanel>
+                <Button Style="{StaticResource Action}" DataContext="{Binding Connect}" Content="{Binding Label}" Command="{Binding}"
+                        ToolTip="{Binding Reason}" AutomationProperties.HelpText="{Binding Reason}" AutomationProperties.AutomationId="{Binding Id}" />
+                <Button Style="{StaticResource Action}" DataContext="{Binding Cancel}" Content="{Binding Label}" Command="{Binding}"
+                        ToolTip="{Binding Reason}" AutomationProperties.HelpText="{Binding Reason}" AutomationProperties.AutomationId="{Binding Id}" />
+                <Button Style="{StaticResource Action}" DataContext="{Binding Disconnect}" Content="{Binding Label}" Command="{Binding}"
+                        ToolTip="{Binding Reason}" AutomationProperties.HelpText="{Binding Reason}" AutomationProperties.AutomationId="{Binding Id}" />
+                <Button Style="{StaticResource Action}" DataContext="{Binding CtrlAltDel}" Content="{Binding Label}" Command="{Binding}"
+                        ToolTip="{Binding Reason}" AutomationProperties.HelpText="{Binding Reason}" AutomationProperties.AutomationId="{Binding Id}"
+                        Click="OnCtrlAltDel" />
+                <Button Style="{StaticResource Action}" DataContext="{Binding TypeClipboard}" Content="{Binding Label}" Command="{Binding}"
+                        ToolTip="{Binding Reason}" AutomationProperties.HelpText="{Binding Reason}" AutomationProperties.AutomationId="{Binding Id}"
+                        Click="OnCtrlAltDel" />
+                <CheckBox Content="_Enhanced session" VerticalAlignment="Center"
+                          IsChecked="{Binding Enhanced}" IsEnabled="{Binding CanChooseMode, Mode=OneWay}"
+                          AutomationProperties.HelpText="Chosen while disconnected. The guest must support it."
+                          AutomationProperties.AutomationId="Enhanced" />
+                <CheckBox Content="_Sound" VerticalAlignment="Center" Margin="12,0,0,0"
+                          IsChecked="{Binding PlaySound}" IsEnabled="{Binding HasSound, Mode=OneWay}"
+                          ToolTip="Plays the virtual machine's sound here: enhanced session, after signing in."
+                          ToolTipService.ShowOnDisabled="True"
+                          AutomationProperties.HelpText="Plays the virtual machine's sound on this computer, in an enhanced session."
+                          AutomationProperties.AutomationId="Sound" />
+            </WrapPanel>
+            <TextBlock Text="{Binding Status, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ConsoleStatus" />
+        </StackPanel>
+
+        <!-- The guest's screen takes the keyboard while it has focus; Ctrl+Alt+Left gives it back to the buttons. -->
+        <Border x:Name="Screen" Background="Black" Focusable="True" FocusVisualStyle="{x:Null}" ClipToBounds="True"
+                AutomationProperties.Name="Virtual machine screen" AutomationProperties.AutomationId="ConsoleScreen"
+                AutomationProperties.HelpText="Keys go to the virtual machine. Press Ctrl+Alt+Left to leave.">
+            <Image x:Name="Picture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+                <Image.Style>
+                    <Style TargetType="Image">
+                        <Style.Triggers>
+                            <!-- A picture from before a disconnect is not the screen now. -->
+                            <DataTrigger Binding="{Binding HasNoScreen}" Value="True">
+                                <Setter Property="Visibility" Value="Hidden" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Image.Style>
+            </Image>
+        </Border>
+    </DockPanel>
+</Window>

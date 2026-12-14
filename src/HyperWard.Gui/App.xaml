@@ -1,0 +1,45 @@
+<Application x:Class="HyperWard.Gui.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:HyperWard.Gui.ViewModels;assembly=HyperWard.Gui.ViewModels"
+             xmlns:views="clr-namespace:HyperWard.Gui.Views">
+    <Application.Resources>
+        <!-- An empty table cell has no text to be named by, and WPF then names it after the row's view model type. -->
+        <Style TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Content.Text, RelativeSource={RelativeSource Self}}" Value="">
+                    <Setter Property="AutomationProperties.Name" Value="Empty" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- One template per screen's view model. A screen that gets built adds its view in Views and one line here. -->
+        <DataTemplate DataType="{x:Type vm:VmListViewModel}">
+            <views:VmListView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ExportImportViewModel}">
+            <views:ExportImportView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VmDetailViewModel}">
+            <views:VmDetailView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PolicyViewModel}">
+            <views:PolicyView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CreateVmViewModel}">
+            <views:CreateVmView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VmSettingsViewModel}">
+            <views:VmSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DisksViewModel}">
+            <views:DisksView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:NetworkViewModel}">
+            <views:NetworkView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ScreenViewModel}">
+            <views:PlaceholderView />
+        </DataTemplate>
+    </Application.Resources>
+</Application>

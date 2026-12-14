@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Not part of hyperward.slnx. Build it from a scratch copy (see crosscheck.ps1) so no obj/bin lands in the repository. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ProtocolSource)" Link="Protocol.cs" />
+  </ItemGroup>
+</Project>

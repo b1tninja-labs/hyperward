@@ -1,0 +1,87 @@
+<UserControl x:Class="HyperWard.Gui.Views.ExportImportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- A disabled control says why: as accessible help text, and as a tooltip that also shows while disabled. -->
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="True">
+                    <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
+            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
+
+            <GroupBox Header="Export" Margin="0,8,0,0" Padding="8">
+                <StackPanel>
+                    <Label Content="Virtual machine (off or saved)" Target="{Binding ElementName=ExportVm}" x:Name="ExportVmLabel" />
+                    <ComboBox x:Name="ExportVm" ItemsSource="{Binding Vms}" SelectedItem="{Binding Vm}" DisplayMemberPath="Name"
+                              AutomationProperties.LabeledBy="{Binding ElementName=ExportVmLabel}"
+                              AutomationProperties.AutomationId="ExportVirtualMachine">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                    <Label Content="Export directory" x:Name="ExportRootLabel" />
+                    <ComboBox ItemsSource="{Binding ExportRoots}" SelectedItem="{Binding ExportRoot}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=ExportRootLabel}"
+                              AutomationProperties.AutomationId="ExportRoot" />
+                    <Label Content="New folder in it (must not exist yet)" x:Name="ExportNameLabel" />
+                    <TextBox Text="{Binding ExportName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.LabeledBy="{Binding ElementName=ExportNameLabel}"
+                             AutomationProperties.AutomationId="ExportName" />
+                    <TextBlock Text="{Binding ExportTarget, Mode=OneWay}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ExportTarget" />
+                    <CheckBox Content="Copy storage (virtual disks)" IsChecked="{Binding CopyStorage}" Margin="0,6,0,0"
+                              AutomationProperties.AutomationId="CopyStorage" />
+                    <CheckBox Content="Include checkpoints" IsChecked="{Binding IncludeCheckpoints}" Margin="0,4,0,0"
+                              AutomationProperties.AutomationId="IncludeCheckpoints" />
+                    <Button Style="{StaticResource ActionButton}" Content="{Binding Export.Label}" Command="{Binding Export}"
+                            ToolTip="{Binding Export.Reason}" AutomationProperties.HelpText="{Binding Export.Reason}"
+                            AutomationProperties.AutomationId="{Binding Export.Id, Mode=OneWay}" />
+                    <TextBlock Text="{Binding ExportResult, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ExportResult" />
+                    <Button Style="{StaticResource ActionButton}" Content="{Binding UseExported.Label}" Command="{Binding UseExported}"
+                            ToolTip="{Binding UseExported.Reason}" AutomationProperties.HelpText="{Binding UseExported.Reason}"
+                            AutomationProperties.AutomationId="{Binding UseExported.Id, Mode=OneWay}" />
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Import (always makes a new virtual machine id)" Margin="0,12,0,0" Padding="8">
+                <StackPanel>
+                    <Label Content="Directory holding the definition" x:Name="DefinitionRootLabel" />
+                    <ComboBox ItemsSource="{Binding ImportRoots}" SelectedItem="{Binding DefinitionRoot}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=DefinitionRootLabel}"
+                              AutomationProperties.AutomationId="DefinitionRoot" />
+                    <Label Content="Definition file below it (.vmcx, .xml or .exp)" x:Name="DefinitionNameLabel" />
+                    <TextBox Text="{Binding DefinitionName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.LabeledBy="{Binding ElementName=DefinitionNameLabel}"
+                             AutomationProperties.AutomationId="DefinitionName" />
+                    <Label Content="Snapshot directory (optional)" x:Name="SnapshotRootLabel" />
+                    <ComboBox ItemsSource="{Binding ImportRoots}" SelectedItem="{Binding SnapshotRoot}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=SnapshotRootLabel}"
+                              AutomationProperties.AutomationId="SnapshotRoot" />
+                    <Label Content="Snapshot folder below it (empty for none)" x:Name="SnapshotNameLabel" />
+                    <TextBox Text="{Binding SnapshotName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.LabeledBy="{Binding ElementName=SnapshotNameLabel}"
+                             AutomationProperties.AutomationId="SnapshotName" />
+                    <Button Style="{StaticResource ActionButton}" Content="{Binding Import.Label}" Command="{Binding Import}"
+                            ToolTip="{Binding Import.Reason}" AutomationProperties.HelpText="{Binding Import.Reason}"
+                            AutomationProperties.AutomationId="{Binding Import.Id, Mode=OneWay}" />
+                    <TextBlock Text="{Binding ImportResult, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ImportResult" />
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The management GUI's behavior, with no UI framework (docs/gui-design.md section 2). It reaches Hyper-V only through the broker. -->
+  <PropertyGroup>
+    <RootNamespace>HyperWard.Gui.ViewModels</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperWard.Broker.Client\HyperWard.Broker.Client.csproj" />
+  </ItemGroup>
+
+</Project>

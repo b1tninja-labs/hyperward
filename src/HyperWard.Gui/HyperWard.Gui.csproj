@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The optional management GUI (docs/gui-design.md): bindings and layout only. Nothing else in the repository references it, and it
+    publishes on its own: dotnet publish src/HyperWard.Gui -c Release. WPF cannot be trimmed or compiled with Native AOT, so neither is on.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>hyperward-gui</AssemblyName>
+    <RootNamespace>HyperWard.Gui</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperWard.Gui.ViewModels\HyperWard.Gui.ViewModels.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,65 @@
+<UserControl x:Class="HyperWard.Gui.Views.CreateVmView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="420" HorizontalAlignment="Left" MinWidth="320">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
+            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
+
+            <Label Content="_Name" Target="{Binding ElementName=NameBox}" Padding="0" Margin="0,8,0,2" />
+            <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="100"
+                     IsEnabled="{Binding FormGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding FormGate.ToolTip, Mode=OneWay}"
+                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Name"
+                     AutomationProperties.HelpText="{Binding FormGate.Reason, Mode=OneWay}"
+                     AutomationProperties.AutomationId="NewVmName" />
+
+            <Label Content="_Generation" Target="{Binding ElementName=GenerationBox}" Padding="0" Margin="0,8,0,2" />
+            <ComboBox x:Name="GenerationBox" ItemsSource="{Binding Generations}" SelectedItem="{Binding Generation}"
+                      IsEnabled="{Binding FormGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding FormGate.ToolTip, Mode=OneWay}"
+                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Generation"
+                      AutomationProperties.HelpText="{Binding FormGate.Reason, Mode=OneWay}"
+                      AutomationProperties.AutomationId="NewVmGeneration" />
+
+            <Label Content="_Memory (MB)" Target="{Binding ElementName=MemoryBox}" Padding="0" Margin="0,8,0,2" />
+            <TextBox x:Name="MemoryBox" Text="{Binding MemoryMb, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding FormGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding FormGate.ToolTip, Mode=OneWay}"
+                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Memory in megabytes"
+                     AutomationProperties.HelpText="{Binding FormGate.Reason, Mode=OneWay}"
+                     AutomationProperties.AutomationId="NewVmMemory" />
+
+            <Label Content="_Processors" Target="{Binding ElementName=ProcessorsBox}" Padding="0" Margin="0,8,0,2" />
+            <TextBox x:Name="ProcessorsBox" Text="{Binding Processors, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding FormGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding FormGate.ToolTip, Mode=OneWay}"
+                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Processors"
+                     AutomationProperties.HelpText="{Binding FormGate.Reason, Mode=OneWay}"
+                     AutomationProperties.AutomationId="NewVmProcessors" />
+
+            <Label Content="_Secure boot (generation 2)" Target="{Binding ElementName=SecureBootBox}" Padding="0" Margin="0,8,0,2" />
+            <ComboBox x:Name="SecureBootBox" ItemsSource="{Binding SecureBootChoices}" SelectedItem="{Binding SecureBoot}"
+                      IsEnabled="{Binding SecureBootGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding SecureBootGate.ToolTip, Mode=OneWay}"
+                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Secure boot"
+                      AutomationProperties.HelpText="{Binding SecureBootGate.Reason, Mode=OneWay}"
+                      AutomationProperties.AutomationId="NewVmSecureBoot" />
+
+            <TextBlock Text="{Binding Limits, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <TextBlock Text="{Binding Error, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       AutomationProperties.AutomationId="NewVmError" AutomationProperties.LiveSetting="Polite" />
+            <Button Content="{Binding Create.Label}" Command="{Binding Create}" HorizontalAlignment="Left" Padding="14,3" Margin="0,8,0,0"
+                    ToolTip="{Binding Create.Reason}" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.HelpText="{Binding Create.Reason}" AutomationProperties.AutomationId="CreateVm">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <TextBlock Text="{Binding Create.Reason, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
+                       AutomationProperties.AutomationId="NewVmResult" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

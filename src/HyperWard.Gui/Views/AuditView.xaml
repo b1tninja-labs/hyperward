@@ -1,0 +1,57 @@
+<UserControl x:Class="HyperWard.Gui.Views.AuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:gui="clr-namespace:HyperWard.Gui">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Audit" FontSize="18" />
+            <gui:ButtonsControl ItemsSource="{Binding Actions}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <!-- A disabled control says why: as accessible help text, and as a tooltip that also shows while disabled. -->
+                        <Button Content="{Binding Label}" Command="{Binding}" Margin="0,0,6,6" Padding="10,3"
+                                ToolTip="{Binding Reason}" ToolTipService.ShowOnDisabled="True"
+                                AutomationProperties.AutomationId="{Binding Id}"
+                                AutomationProperties.HelpText="{Binding Reason}">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="True">
+                                            <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </gui:ButtonsControl>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,4"
+                       AutomationProperties.AutomationId="AuditStatus" />
+            <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Margin="0,0,0,4"
+                       AutomationProperties.AutomationId="AuditWarning" />
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding Rows}" SelectionMode="Single"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="False"
+                  HeadersVisibility="Column"
+                  AutomationProperties.Name="Audit entries" AutomationProperties.AutomationId="AuditEntries">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Time" Binding="{Binding Time, Mode=OneWay}" Width="130" />
+                <DataGridTextColumn Header="Operation" Binding="{Binding Operation, Mode=OneWay}" Width="130" />
+                <DataGridTextColumn Header="Virtual machine" Binding="{Binding VirtualMachine, Mode=OneWay}" Width="180" />
+                <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome, Mode=OneWay}" Width="220" />
+                <DataGridTextColumn Header="Other ids" Binding="{Binding Ids, Mode=OneWay}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

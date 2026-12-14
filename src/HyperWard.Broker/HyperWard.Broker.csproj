@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperWard.Core\HyperWard.Core.csproj" />
+    <ProjectReference Include="..\HyperWard.Broker.Client\HyperWard.Broker.Client.csproj" />
+    <ProjectReference Include="..\HyperWard.Wmi\HyperWard.Wmi.csproj" />
+    <ProjectReference Include="..\HyperWard.Guest\HyperWard.Guest.csproj" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.*" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HyperWard.Broker</RootNamespace>
+    <AssemblyName>hyperward-broker</AssemblyName>
+    <Version>0.1.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

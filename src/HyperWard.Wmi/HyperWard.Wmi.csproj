@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>HyperWard.Wmi</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperWard.Core\HyperWard.Core.csproj" />
+    <!-- CimSharp is a git submodule (ext/CimSharp), pinned to a commit. -->
+    <ProjectReference Include="..\..\ext\CimSharp\src\NativeCim\NativeCim.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,5 @@
+agent-linux/install.sh text eol=lf
+agent-linux/*.service text eol=lf
+agent-linux/Makefile text eol=lf
+agent-linux/*.c text eol=lf
+agent-linux/probe-vsock.sh text eol=lf

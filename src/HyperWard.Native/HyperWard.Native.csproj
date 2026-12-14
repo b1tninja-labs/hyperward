@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>HyperWard.Native</RootNamespace>
+    <AssemblyName>hyperward_native</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperWard.Core\HyperWard.Core.csproj" />
+    <ProjectReference Include="..\HyperWard.Wmi\HyperWard.Wmi.csproj" />
+    <ProjectReference Include="..\HyperWard.Guest\HyperWard.Guest.csproj" />
+  </ItemGroup>
+
+</Project>

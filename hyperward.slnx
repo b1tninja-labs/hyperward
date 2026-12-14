@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HyperWard.Agent/HyperWard.Agent.csproj" />
+    <Project Path="src/HyperWard.Broker.Client/HyperWard.Broker.Client.csproj" />
+    <Project Path="src/HyperWard.Broker/HyperWard.Broker.csproj" />
+    <Project Path="src/HyperWard.Core/HyperWard.Core.csproj" />
+    <Project Path="src/HyperWard.Guest/HyperWard.Guest.csproj" />
+    <Project Path="src/HyperWard.Gui.ViewModels/HyperWard.Gui.ViewModels.csproj" />
+    <Project Path="src/HyperWard.Gui/HyperWard.Gui.csproj" />
+    <Project Path="src/HyperWard.Native/HyperWard.Native.csproj" />
+    <Project Path="src/HyperWard.Wmi/HyperWard.Wmi.csproj" />
+  </Folder>
+  <Folder Name="/ext/CimSharp/">
+    <Project Path="ext/CimSharp/src/NativeCim/NativeCim.csproj" />
+    <Project Path="ext/CimSharp/tests/NativeCim.Tests/NativeCim.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/HyperVSpike/HyperVSpike.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HyperWard.Core.Tests/HyperWard.Core.Tests.csproj" />
+    <Project Path="tests/HyperWard.Gui.Tests/HyperWard.Gui.Tests.csproj" />
+    <Project Path="tests/HyperWard.VhdStub/HyperWard.VhdStub.csproj" />
+  </Folder>
+</Solution>

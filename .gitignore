@@ -1,0 +1,15 @@
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+python/hyperward/_bin/
+agent-linux/hyperward-agent
+agent-linux/hyperward-agent-asan

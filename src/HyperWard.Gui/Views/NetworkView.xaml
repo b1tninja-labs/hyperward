@@ -1,0 +1,87 @@
+<UserControl x:Class="HyperWard.Gui.Views.NetworkView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="DeviceResources.xaml" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
+            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
+            <TextBlock Text="{Binding Status}" Margin="0,4" AutomationProperties.AutomationId="NetworkStatus" />
+            <ContentControl Content="{Binding Refresh}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False"
+                            HorizontalAlignment="Left" />
+
+            <GroupBox Header="Virtual switches on this host" Padding="6">
+                <StackPanel>
+                    <DataGrid ItemsSource="{Binding Switches}" SelectedItem="{Binding SelectedSwitch}" SelectionMode="Single" Height="130"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                              AutomationProperties.Name="Virtual switches" AutomationProperties.AutomationId="Switches">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" Width="*" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding Type, Mode=OneWay}" Width="120" />
+                            <DataGridTextColumn Header="Connecting" Binding="{Binding Connecting, Mode=OneWay}" Width="110" />
+                            <DataGridTextColumn Header="Id" Binding="{Binding ShortId, Mode=OneWay}" Width="90" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{Binding SwitchNote}" TextWrapping="Wrap" AutomationProperties.AutomationId="SwitchNote" />
+                    <WrapPanel Margin="0,6,0,0">
+                        <Label Content="_New switch name" Target="{Binding ElementName=SwitchName}" />
+                        <TextBox x:Name="SwitchName" Width="200" Margin="0,0,8,6" Text="{Binding NewSwitchName, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="New switch name" AutomationProperties.AutomationId="SwitchName" />
+                        <ContentControl Content="{Binding CreateSwitch}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                        <ContentControl Content="{Binding DeleteSwitch}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Network adapters of a virtual machine" Padding="6" Margin="0,8,0,0">
+                <StackPanel>
+                    <WrapPanel>
+                        <Label Content="Virtual _machine" Target="{Binding ElementName=Machine}" />
+                        <ComboBox x:Name="Machine" Width="260" Margin="0,0,0,6" ItemsSource="{Binding Machines}" SelectedItem="{Binding Machine}"
+                                  DisplayMemberPath="AccessibleName"
+                                  AutomationProperties.Name="Virtual machine" AutomationProperties.AutomationId="NetworkMachine" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding Nics}" SelectedItem="{Binding SelectedNic}" SelectionMode="Single" Height="130"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                              AutomationProperties.Name="Network adapters" AutomationProperties.AutomationId="Adapters">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" Width="*" />
+                            <DataGridTextColumn Header="Switch" Binding="{Binding Switch, Mode=OneWay}" Width="*" />
+                            <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="90" />
+                            <DataGridTextColumn Header="MAC address" Binding="{Binding Mac, Mode=OneWay}" Width="130" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <WrapPanel Margin="0,6,0,0">
+                        <Label Content="_Switch" Target="{Binding ElementName=Target}" />
+                        <ComboBox x:Name="Target" Width="220" Margin="0,0,8,6" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}"
+                                  AutomationProperties.Name="Switch to connect to" AutomationProperties.AutomationId="ConnectTarget" />
+                        <ContentControl Content="{Binding ConnectNic}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                        <ContentControl Content="{Binding DisconnectNic}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                        <ContentControl Content="{Binding RemoveNic}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                    </WrapPanel>
+                    <WrapPanel>
+                        <Label Content="New _adapter name (optional)" Target="{Binding ElementName=AdapterName}" />
+                        <TextBox x:Name="AdapterName" Width="160" Margin="0,0,8,6" Text="{Binding NewAdapterName, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="New adapter name, optional" AutomationProperties.AutomationId="AdapterName" />
+                        <Label Content="_Connected to" Target="{Binding ElementName=AddTarget}" />
+                        <ComboBox x:Name="AddTarget" Width="200" Margin="0,0,8,6" ItemsSource="{Binding AddTargets}" SelectedItem="{Binding AddTarget}"
+                                  AutomationProperties.Name="Switch for the new adapter" AutomationProperties.AutomationId="AddTarget" />
+                        <ContentControl Content="{Binding AddNic}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

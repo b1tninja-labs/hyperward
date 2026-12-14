@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HyperWard.Gui.ViewModels\HyperWard.Gui.ViewModels.csproj" />
+    <ProjectReference Include="..\..\src\HyperWard.Broker\HyperWard.Broker.csproj" />
+  </ItemGroup>
+
+  <!-- The one place tests get scratch directories (AGENTS.md). -->
+  <ItemGroup>
+    <Compile Include="..\HyperWard.Core.Tests\TestTemp.cs" Link="TestTemp.cs" />
+  </ItemGroup>
+
+</Project>
