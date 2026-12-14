@@ -414,6 +414,8 @@ public enum ErrorCode
     /// Raised only by the broker; the in-process library has no approval step.
     /// </summary>
     ApprovalRequired = 11,
+    /// <summary>A long job stopped because the caller asked it to.</summary>
+    Cancelled = 12,
     /// <summary>An unexpected internal error.</summary>
     Internal = 99,
 }

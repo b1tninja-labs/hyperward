@@ -43,8 +43,8 @@ Run these from this directory. All must pass before a change is done; the first 
 ## Invariants
 
 - **The C ABI version.** `hw_*` exports are the seam to Python. `AbiVersion` in `src/HyperWard.Native/Exports.cs` and
-  `ABI_VERSION` in `python/hyperward/_native.py` must be equal (16 today) and the binding refuses a DLL that differs. Complex
-  values cross as UTF-8 JSON: adding a JSON member is additive and does not change the ABI number; the ABI stays 15 unless an
+  `ABI_VERSION` in `python/hyperward/_native.py` must be equal (17 today) and the binding refuses a DLL that differs. Complex
+  values cross as UTF-8 JSON: adding a JSON member is additive and does not change the ABI number; the ABI stays as it is unless an
   export is added, removed or changes its signature, and then both numbers change in the same commit. The broker's
   `OpCatalog.ProtocolVersion` is separate.
 - **One operation table.** `OpCatalog.All` is the single table of operations, tiers, status words (`verified`, `written`) and

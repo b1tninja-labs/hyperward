@@ -6,12 +6,14 @@ Strings returned by the DLL are UTF-8 and must be released with hw_free.
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import json
 import os
 import pathlib
 import threading
 import warnings
+from collections.abc import Callable, Iterator
 from typing import Any, Protocol
 
 from .errors import ErrorCode, HyperWardError
@@ -54,7 +56,7 @@ def _secret_utf8(value: str) -> bytes:
     )
 
 
-ABI_VERSION = 16
+ABI_VERSION = 17
 _DLL_NAME = "hyperward_native.dll"
 
 _c_char_pp = ctypes.POINTER(ctypes.c_void_p)
@@ -67,6 +69,10 @@ class _Exports(Protocol):
     def hw_list_vms(self, out: Any) -> int: ...
     def hw_last_error_message(self, out: Any) -> int: ...
     def hw_free(self, p: Any) -> None: ...
+    def hw_job_watch(self, callback: Any) -> int: ...
+
+
+_JOB_CALLBACK = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int)
 
 
 def _declare(lib: ctypes.CDLL) -> ctypes.CDLL:
@@ -174,6 +180,7 @@ def _declare(lib: ctypes.CDLL) -> ctypes.CDLL:
     ]
     signatures["hw_vm_mouse_click"] = [ctypes.c_char_p, ctypes.c_int]
     signatures["hw_vm_mouse_scroll"] = [ctypes.c_char_p, ctypes.c_int]
+    signatures["hw_job_watch"] = [_JOB_CALLBACK]
     for name, argtypes in signatures.items():
         fn = getattr(lib, name)
         fn.argtypes = argtypes
@@ -391,6 +398,22 @@ def _default_dll_path() -> pathlib.Path:
 
 class NativeLibrary:
     """Typed wrapper around the C ABI."""
+
+    @contextlib.contextmanager
+    def watching(self, observer: Callable[[int], bool]) -> Iterator[None]:
+        """Watches the long jobs (export, import, disk creation, file copy) started on this thread inside the block.
+        `observer` gets the job's percentage and returns True to cancel it; the call then raises CANCELLED. A job that
+        Hyper-V reports as not cancellable runs on."""
+
+        def report(percent: int) -> int:
+            return 1 if observer(percent) else 0
+
+        callback = _JOB_CALLBACK(report)  # kept alive until the watch is removed
+        self._lib.hw_job_watch(callback)
+        try:
+            yield
+        finally:
+            self._lib.hw_job_watch(_JOB_CALLBACK())
 
     def __init__(self, exports: _Exports) -> None:
         self._lib = exports

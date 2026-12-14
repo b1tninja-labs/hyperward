@@ -74,7 +74,7 @@ An optional WPF management GUI (`src/HyperWard.Gui`, a broker client) has every 
 |---|---|
 | `src/HyperWard.Core` | C# core: models, backend interface, policy tiers. NativeAOT-compatible. |
 | `src/HyperWard.Wmi` | The real backend, over `root/virtualization/v2` through `NativeCim`, the MI client from the `ext/CimSharp` submodule. |
-| `src/HyperWard.Native` | NativeAOT shim that exports the C ABI (`hw_*` functions, ABI version 16) for Python. |
+| `src/HyperWard.Native` | NativeAOT shim that exports the C ABI (`hw_*` functions, ABI version 17) for Python. |
 | `src/HyperWard.Guest` | Host side of guest access: the agent protocol, Hyper-V socket addressing, argument quoting, and `GuestClient`. Shared with the agent. |
 | `src/HyperWard.Agent` | Guest agent: a self-contained exe that runs processes (pipes or ConPTY) for the host over a Hyper-V socket, with no guest credentials. |
 | `src/HyperWard.Broker.Client` | The typed .NET client for the broker's JSON protocol (and the admin pipe). The GUI uses it. |

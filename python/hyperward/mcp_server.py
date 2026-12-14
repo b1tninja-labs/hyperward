@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import contextlib
 import datetime
 import functools
 import re
@@ -37,12 +38,13 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal, TypeVar
 
 import anyio
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import broker as broker_module
+from . import mcp_confirm, mcp_resources
 from . import policy as policy_module
 from ._native import NativeLibrary, load
 from .checkpoints import (
@@ -353,6 +355,63 @@ class _Registry:
                 pass
 
 
+# How often a long call behind the broker says it is still running. The broker reports no percentage.
+HEARTBEAT_SECONDS = 5.0
+
+
+async def _long(ctx: Context, lib: Any, call: Callable[[], T]) -> T:
+    """Runs a long job's call on a worker thread, reporting progress to the client. With the DLL the progress is the
+    Hyper-V job's percentage, and a cancelled request asks Hyper-V to cancel the job. Behind the broker there is only an
+    elapsed-time heartbeat, and cancelling leaves the job running."""
+    cancelled = threading.Event()
+    watching = getattr(lib, "watching", None)
+    last = -1
+
+    def observe(percent: int) -> bool:
+        nonlocal last
+        if cancelled.is_set():
+            return True
+        if percent > last:  # progress must only ever grow
+            last = percent
+            with contextlib.suppress(Exception):
+                anyio.from_thread.run(ctx.report_progress, percent, 100)
+        return False
+
+    def run() -> T:
+        if watching is None:
+            return call()
+        with watching(observe):
+            return call()
+
+    async def cancel_with_the_request() -> None:
+        try:
+            await anyio.sleep_forever()
+        finally:
+            cancelled.set()
+
+    async def heartbeat() -> None:
+        started = time.monotonic()
+        while True:
+            await anyio.sleep(HEARTBEAT_SECONDS)
+            seconds = round(time.monotonic() - started, 1)
+            await ctx.report_progress(seconds, None, "still running")
+
+    result: list[T] = []
+    failure: list[Exception] = []
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(cancel_with_the_request)
+        if watching is None:
+            tasks.start_soon(heartbeat)
+        try:
+            result.append(await anyio.to_thread.run_sync(run))
+        except Exception as ex:  # raised again below: inside the group it would arrive wrapped in an ExceptionGroup
+            failure.append(ex)
+        tasks.cancel_scope.cancel()
+    if failure:
+        raise failure[0]
+    return result[0]
+
+
 async def _blocking(fn: Callable[[], T]) -> T:
     """Runs a native call on a worker thread, so a long Hyper-V job does not stall the server."""
     return await anyio.to_thread.run_sync(fn)
@@ -612,7 +671,37 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
     # Only the broker has an approval step; with the DLL no tool ever waits for an operator.
     via_broker = isinstance(lib, broker_module.BrokerLibrary)
     granted = in_force.tiers
+    confirming = mcp_confirm.enabled()
     registry = _Registry()
+    reads: dict[str, Callable[..., Any]] = {}
+
+    async def question(name: str, arguments: Any) -> str:
+        """What the person is asked. Names and paths are outside text, so each is cleaned; a VM given by id is also
+        named, so the person can tell which one it is."""
+        parts = [
+            f"{key}={_s(str(getattr(value, 'value', value)))!r}"
+            for key, value in arguments.items()
+            if value is not None and key != "expect_state"
+        ]
+        vm = arguments.get("vm")
+        if vm is not None:
+
+            def name_of() -> str | None:
+                try:
+                    wanted = resolve_vm(vm, lib)
+                    return next(
+                        (v.name for v in lib.list_vms() if v.id == wanted), None
+                    )
+                except HyperWardError:
+                    return (
+                        None  # no read tier, or no such VM: the call itself will say so
+                    )
+
+            found = await _blocking(name_of)
+            if found is not None:
+                parts.append(f"(the VM named {_s(found)!r})")
+        return f"An agent wants to run {name} with {' '.join(parts)}. Allow it?"
+
     server = MCPServer(
         "hyperward",
         instructions=(
@@ -653,11 +742,16 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
                 fn.__doc__ = f"{(fn.__doc__ or '').rstrip()} {DESCRIPTION_NOTE}"
             if via_broker and tier in _APPROVABLE:
                 fn.__doc__ = f"{(fn.__doc__ or '').rstrip()} {APPROVAL_NOTE}"
+            handler = _report_errors(fn)
+            if annotations.get("readOnlyHint"):
+                reads[fn.__name__] = handler
+            if confirming and fn.__name__ in mcp_confirm.ASKS:
+                handler = mcp_confirm.add_prompt(handler, question)
             return server.tool(
                 annotations=ToolAnnotations.model_validate(
                     {"openWorldHint": False, **annotations}
                 )
-            )(_report_errors(fn))
+            )(handler)
 
         return register
 
@@ -1122,6 +1216,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         outside_text=True,
     )
     async def export_vm(
+        ctx: Context,
         vm: Vm,
         directory: Annotated[
             str,
@@ -1141,7 +1236,9 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         """Exports a VM that is off or saved (turn a running one off first) to a new directory. This copies the VM's disk contents to that
         directory. The result's definition_path is the definition file written there, to pass to import_vm; it is null when that file
         could not be identified for certain, and the export still happened."""
-        info = await _blocking(
+        info = await _long(
+            ctx,
+            lib,
             lambda: export_vm_call(
                 vm,
                 directory,
@@ -1149,7 +1246,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
                 include_checkpoints=include_checkpoints,
                 expect_state=expect_state,
                 lib=lib,
-            )
+            ),
         )
         return {
             "vm_id": str(info.vm_id),
@@ -1169,6 +1266,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         outside_text=True,
     )
     async def import_vm(
+        ctx: Context,
         definition_path: Annotated[
             str,
             Field(
@@ -1187,10 +1285,12 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         """Imports a VM from an exported definition as a powered-off VM with a new id. Refused, leaving nothing behind,
         if the definition would attach a disk outside the allowed paths."""
         return _vm_dict(
-            await _blocking(
+            await _long(
+                ctx,
+                lib,
                 lambda: import_vm_call(
                     definition_path, snapshot_folder=snapshot_folder, lib=lib
-                )
+                ),
             )
         )
 
@@ -1210,6 +1310,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         outside_text=True,
     )
     async def create_vhd(
+        ctx: Context,
         path: DiskPath,
         size_gb: Annotated[
             int,
@@ -1220,7 +1321,9 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         """Makes a new virtual disk file inside the host's allowed paths. It must not exist, and nothing here overwrites or deletes a file.
         It is not attached to anything: attach_vm_disk does that (attach_vm_disk can also make the file itself)."""
         return _disk_dict(
-            await _blocking(lambda: create_vhd_call(path, size_gb, kind=kind, lib=lib))
+            await _long(
+                ctx, lib, lambda: create_vhd_call(path, size_gb, kind=kind, lib=lib)
+            )
         )
 
     @tool(
@@ -1462,6 +1565,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
 
     @tool(policy_module.Tier.GUEST_EXEC, readOnlyHint=False, destructiveHint=True)
     async def copy_file_to_guest(
+        ctx: Context,
         vm: Vm,
         source: Annotated[
             str,
@@ -1484,7 +1588,9 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
     ) -> dict[str, Any]:
         """Copies a file from the host into a running VM through Hyper-V, with no agent, password or guest network. The VM's
         Guest Service Interface must be on; only the operator turns it on."""
-        done = await _blocking(
+        done = await _long(
+            ctx,
+            lib,
             lambda: copy_file_to_guest_call(
                 vm,
                 source,
@@ -1492,7 +1598,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
                 overwrite=overwrite,
                 create_directories=create_directories,
                 lib=lib,
-            )
+            ),
         )
         return {
             "vm": str(done.vm_id),
@@ -1996,6 +2102,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         killed = await _blocking(lambda: registry.close_session(session))
         return {"session": session, "closed": True, "processes_ended": killed}
 
+    mcp_resources.register(server, reads)
     server.hyperward_registry = registry  # type: ignore[attr-defined]  # so main() can close sessions on exit
     return server
 

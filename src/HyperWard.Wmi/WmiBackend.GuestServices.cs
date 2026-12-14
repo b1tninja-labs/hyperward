@@ -57,7 +57,7 @@ public sealed partial class WmiBackend
             // The copy's job is a CIM_ConcreteJob but not a Msvm_ConcreteJob, and a job that cannot be found says nothing about a file.
             try
             {
-                WaitForMethod(session, output, "copy file to guest", FamilyOf("CopyFilesToGuest"), "CIM_ConcreteJob", missingJobIsDone: false);
+                WaitForMethod(session, output, "copy file to guest", FamilyOf("CopyFilesToGuest"), "CIM_ConcreteJob", missingJobIsDone: false, watch: app);
             }
             catch (HyperWardException e) when (CopyFailure(e.Message, request) is { } clearer)
             {

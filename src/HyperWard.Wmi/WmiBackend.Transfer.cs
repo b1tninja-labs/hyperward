@@ -59,7 +59,7 @@ public sealed partial class WmiBackend
 
             try
             {
-                WaitForMethod(session, session.Invoke(Ns, service, "ExportSystemDefinition", parameters), "export vm", FamilyOf("ExportSystemDefinition"));
+                WaitForMethod(session, session.Invoke(Ns, service, "ExportSystemDefinition", parameters), "export vm", FamilyOf("ExportSystemDefinition"), watch: app);
             }
             catch (HyperWardException e) when (e.Code == ErrorCode.Timeout)
             {

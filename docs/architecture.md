@@ -61,7 +61,7 @@ The same stack as a list, top to bottom:
 | MCP server | `python/hyperward/mcp_server.py` | Offers only the tools the policy grants, cleans untrusted text, speaks MCP over stdio. Holds no policy of its own beyond what the layer below reports. |
 | Python binding | `python/hyperward/` | Typed dataclasses and functions over either the DLL (`_native.py`, ctypes) or the broker (`broker.py`, `BrokerLibrary`); both present the same shape, so every function and the MCP server take either as `lib=`. |
 | .NET broker client | `src/HyperWard.Broker.Client` | Typed async client for the broker's JSON protocol, plus an admin client. The optional GUI (`src/HyperWard.Gui`, view models in `src/HyperWard.Gui.ViewModels`) is built on it and on nothing else. |
-| C ABI | `src/HyperWard.Native` | NativeAOT shim that exports `hw_*` functions (ABI version 14). Complex values cross as UTF-8 JSON. Used in DLL mode only. |
+| C ABI | `src/HyperWard.Native` | NativeAOT shim that exports `hw_*` functions (ABI version 17). Complex values cross as UTF-8 JSON. Used in DLL mode only. |
 | Broker | `src/HyperWard.Broker` | A named-pipe service. Identifies the caller from the pipe connection, applies that caller's policy from its config on every request, writes the durable audit file, holds requests for operator approval, owns guest sessions, pushes `subscribe` events. |
 | Core | `src/HyperWard.Core` | Every operation and the checks around it (`Policy`, path and switch policy, disk ownership, `OpCatalog`). Written against `IHyperVBackend`, so tests swap the backend. |
 | WMI backend | `src/HyperWard.Wmi` over CimSharp (`ext/CimSharp` submodule) | The real `IHyperVBackend`. `nativecim` wraps `Mi.dll` because `System.Management` does not work under NativeAOT. |

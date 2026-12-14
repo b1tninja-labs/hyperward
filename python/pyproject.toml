@@ -22,7 +22,7 @@ dev = ["pytest", "mypy>=1.20,<2"]
 mcp = ["mcp>=2,<3"]
 
 [project.scripts]
-hyperward-mcp = "hyperward.mcp_server:main"
+hyperward-mcp = "hyperward.mcp_launcher:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["hyperward"]

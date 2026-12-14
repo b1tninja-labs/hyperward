@@ -60,7 +60,7 @@ public sealed partial class WmiBackend
                 var output = session.Invoke(Ns, services[0], "ImportSystemDefinition", parameters);
                 var direct = (output["ImportedSystem"] as CimInstance)?["Name"] as string;
                 var jobId = (output["Job"] as CimInstance)?["InstanceID"] as string;
-                WaitForMethod(session, output, "import vm");
+                WaitForMethod(session, output, "import vm", watch: app);
                 planId = FirstPlanId(direct, jobId is null ? null : PlannedByJob(session, jobId), PlannedNames(session).Except(before, StringComparer.OrdinalIgnoreCase));
                 if (planId is null)
                 {
@@ -119,7 +119,7 @@ public sealed partial class WmiBackend
                 var output = session.Invoke(Ns, services[0], "RealizePlannedSystem", parameters);
                 var direct = (output["ResultingSystem"] as CimInstance)?["Name"] as string;
                 var jobId = (output["Job"] as CimInstance)?["InstanceID"] as string;
-                WaitForMethod(session, output, "realize imported vm");
+                WaitForMethod(session, output, "realize imported vm", watch: app);
                 OurPlans.TryRemove(planId, out _);
 
                 // Microsoft's sample finds the realized system through the job's affected elements; the planned system's name is the last resort.

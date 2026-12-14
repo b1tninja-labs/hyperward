@@ -168,6 +168,37 @@ The loop ends quietly when the broker sends `closed` (`sub.end_reason` is `overf
 
 **It fits MCP as a bounded wait, not as a stream.** An MCP tool call is one request and one result, so the stream itself cannot be a tool, but "tell me when this VM is `Off`" is the question an agent actually has after `vm_power shutdown`, and without it the agent polls `list_vms` in a loop of its own. `wait_for_vm_state` is that question: it opens a subscription for the length of the call, returns at once if the VM is already there, and otherwise returns when the state is reached, the VM is removed, the broker ends the stream, or `timeout_seconds` passes. The cap is 55 seconds because MCP clients commonly abandon a call after about a minute; a longer wait is several calls (the result says `reason: timeout` and the state now). The tool is read-only, and its snapshot is cut to the caller's VM scope, so a VM outside the scope reads as `NOT_FOUND`.
 
+## Optional features
+
+The server itself is an optional extra: the library and the broker client install and import without it, and `hyperward-mcp` on such an install says what to install and exits 2.
+
+### Confirmation prompts
+
+Set `HYPERWARD_MCP_CONFIRM=destructive` in the server's environment and the person at the client is asked (MCP elicitation) before `delete_vm`, `delete_vm_checkpoint`, `delete_vswitch`, `apply_vm_checkpoint`, `vm_power` with `turn_off` or `reset`, `detach_vm_disk`, `remove_vm_dvd_drive`, `remove_vm_nic`, `disconnect_vm_nic` and `set_host_enhanced_session_mode`. Anything but an explicit yes answers `NOT_CONFIRMED` and nothing is done. A client that cannot ask is refused those calls. The default is `off`; any other value stops the server from starting.
+
+This guards against a mistaken agent. It is not a security boundary: the answer comes from the client program. The boundary is operator approval at the broker (`policy.md`).
+
+### Resources
+
+A client can attach these without a tool call. Each exists only when its tool is offered and goes through that tool, so tiers, VM scope and the cleaning of outside text apply. `{vm}` is a name or an id. Nothing is subscribed or pushed.
+
+| Resource | Same as |
+|---|---|
+| `hyperward://policy` | `hyperward_policy` |
+| `hyperward://vms` | `list_vms` |
+| `hyperward://vm/{vm}/settings` | `get_vm_settings` |
+| `hyperward://vm/{vm}/checkpoints` | `list_vm_checkpoints` |
+| `hyperward://vm/{vm}/screen.png` | `get_thumbnail` (a PNG) |
+
+### Progress and cancellation
+
+`export_vm`, `import_vm`, `create_vhd` and `copy_file_to_guest` report progress to a client that asks for it.
+
+- **With the DLL** the progress is the Hyper-V job's percentage, out of 100. Cancelling the request asks Hyper-V to terminate the job (`CIM_ConcreteJob.RequestStateChange`, only for a job that says it is cancellable). Clean-up work is never cancelled. A cancel can come too late, and can leave part of the work behind: look at the result before trying again.
+- **Through the broker** there is only an elapsed-time message every few seconds, and cancelling leaves the job running.
+
+Tested against the in-memory backend only. No percentage and no cancel has been observed on a real host.
+
 ## What this is not
 
 It holds no privilege of its own. In DLL mode it runs with the rights of whoever starts it, so the policy is a guard inside this process, not a security boundary (see `policy.md`): start it as an account that has the rights you intend the agent to have, and grant only the tiers it needs. In broker mode the server needs no Hyper-V rights, and the boundary is the broker's pipe access list plus its per-caller policy; the broker's own account still holds the rights, so protect its config file and the account's membership.

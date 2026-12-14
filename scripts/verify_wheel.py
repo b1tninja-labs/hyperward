@@ -58,9 +58,9 @@ def inspect(wheel: pathlib.Path) -> None:
     if dll is None or dll.file_size < 1_000_000:
         fail("hyperward/_bin/hyperward_native.dll is missing or implausibly small")
     ok(f"DLL included ({dll.file_size} bytes)")
-    if "hyperward-mcp = hyperward.mcp_server:main" not in entry_points:
+    if "hyperward-mcp = hyperward.mcp_launcher:main" not in entry_points:
         fail("console script hyperward-mcp is not declared")
-    ok("console script hyperward-mcp = hyperward.mcp_server:main")
+    ok("console script hyperward-mcp = hyperward.mcp_launcher:main")
     extras = set(metadata.get_all("Provides-Extra") or [])
     if not {"mcp", "dev"} <= extras:
         fail(f"extras are {sorted(extras)}, expected mcp and dev")

@@ -330,7 +330,7 @@ public sealed partial class WmiBackend : IHyperVBackend
     };
 
     /// <summary>Checks a method's return value and, when it started a job (4096), waits for the job.</summary>
-    private static void WaitForMethod(MiSession session, CimInstance output, string what, MethodFamily family = MethodFamily.Image, string jobClass = "Msvm_ConcreteJob", bool missingJobIsDone = true)
+    private static void WaitForMethod(MiSession session, CimInstance output, string what, MethodFamily family = MethodFamily.Image, string jobClass = "Msvm_ConcreteJob", bool missingJobIsDone = true, MiApplication? watch = null)
     {
         var returnValue = Convert.ToUInt32(output["ReturnValue"]);
         if (returnValue == 0)
@@ -346,10 +346,13 @@ public sealed partial class WmiBackend : IHyperVBackend
         var jobId = (output["Job"] as CimInstance)?["InstanceID"] as string
             ?? throw new HyperWardException(ErrorCode.BackendFailure, $"{what} started a job but returned no job id.");
         var deadline = DateTime.UtcNow + JobTimeout;
+        // A watched job is read whole: its percentage, and whether it can be cancelled, are not on every job class.
+        var watched = watch is not null && JobWatch.Active;
+        var columns = watched ? "*" : "JobState, ErrorCode, ErrorDescription";
+        var cancelled = false;
         while (true)
         {
-            var jobs = session.QueryInstances(
-                Ns, $"SELECT JobState, ErrorCode, ErrorDescription FROM {jobClass} WHERE InstanceID = '{WqlString(jobId)}'");
+            var jobs = session.QueryInstances(Ns, $"SELECT {columns} FROM {jobClass} WHERE InstanceID = '{WqlString(jobId)}'");
             if (jobs.Count == 0)
             {
                 // A job that is gone has been cleaned up, which only happens after it finished; it does not say how it ended.
@@ -370,8 +373,29 @@ public sealed partial class WmiBackend : IHyperVBackend
 
             if (state >= 8)
             {
+                if (cancelled)
+                {
+                    throw JobWatch.Cancelled(what);
+                }
+
                 var detail = jobs[0]["ErrorDescription"] as string;
                 throw MethodFailure(what, Convert.ToUInt32(jobs[0]["ErrorCode"] ?? 0u), detail, family);
+            }
+
+            if (watched
+                && JobWatch.Report(Convert.ToInt32(jobs[0]["PercentComplete"] ?? 0))
+                && !cancelled
+                && jobs[0]["Cancellable"] is true)
+            {
+                // 4 is Terminate (DMTF CIM_ConcreteJob.RequestStateChange).
+                using var job = session.QueryOwned(Ns, $"SELECT * FROM {jobClass} WHERE InstanceID = '{WqlString(jobId)}'").FirstOrDefault();
+                if (job is not null)
+                {
+                    using var terminate = watch!.NewParameterSet();
+                    terminate.AddUInt16("RequestedState", 4);
+                    session.Invoke(Ns, job, "RequestStateChange", terminate);
+                    cancelled = true;
+                }
             }
 
             if (DateTime.UtcNow > deadline)

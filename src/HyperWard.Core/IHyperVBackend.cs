@@ -586,9 +586,22 @@ public sealed class InMemoryBackend(IEnumerable<VmInfo> vms) : IHyperVBackend
         }
     }
 
+    // Stands in for a Hyper-V job when the caller watches it, before anything changes, so a cancel leaves nothing behind.
+    private static void SimulateJob(string what)
+    {
+        foreach (var percent in (int[])[0, 50, 100])
+        {
+            if (JobWatch.Report(percent))
+            {
+                throw JobWatch.Cancelled(what);
+            }
+        }
+    }
+
     /// <inheritdoc />
     public DiskInfo CreateVhd(CreateVhdRequest request)
     {
+        SimulateJob("create_vhd");
         lock (_vms)
         {
             if (!_vhds.Add(request.Path))
@@ -774,6 +787,7 @@ public sealed class InMemoryBackend(IEnumerable<VmInfo> vms) : IHyperVBackend
     /// <inheritdoc />
     public ExportInfo ExportVm(Guid vmId, ExportRequest request)
     {
+        SimulateJob("export vm");
         lock (_vms)
         {
             var vm = RequireVm(vmId);
@@ -809,6 +823,7 @@ public sealed class InMemoryBackend(IEnumerable<VmInfo> vms) : IHyperVBackend
     /// <inheritdoc />
     public VmInfo RealizeImport(string planId)
     {
+        SimulateJob("import vm");
         lock (_vms)
         {
             if (!_plans.Remove(planId, out var plan))
@@ -960,6 +975,7 @@ public sealed class InMemoryBackend(IEnumerable<VmInfo> vms) : IHyperVBackend
     /// <inheritdoc />
     public void CopyFileToGuest(Guid vmId, GuestCopyRequest request)
     {
+        SimulateJob("copy file to guest");
         lock (_vms)
         {
             if (RequireVm(vmId).State != VmState.Running)

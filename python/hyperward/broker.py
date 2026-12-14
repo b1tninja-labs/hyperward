@@ -467,6 +467,9 @@ def _reply_error(reply: dict[str, Any]) -> HyperWardError:
 class BrokerLibrary(NativeLibrary):
     """Everything NativeLibrary offers, answered by the broker. Guest sessions are the broker's, named by the same handles."""
 
+    # The broker reports no job progress and cannot cancel a job, so there is nothing to watch.
+    watching = None  # type: ignore[assignment]
+
     def __init__(self, connect: Callable[[], Transport]) -> None:  # noqa: D107 - deliberately not calling super().__init__
         self._connect = connect
         self._idle: list[tuple[Transport, float]] = []

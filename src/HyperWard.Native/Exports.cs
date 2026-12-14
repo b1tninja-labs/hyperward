@@ -30,12 +30,33 @@ public static unsafe partial class Exports
     /// 13: VM screen thumbnail (ThumbnailExports.cs, hw_vm_thumbnail).
     /// 15: the screen size and console keyboard and mouse input (ConsoleExports.cs).
     /// 16: guest integration services (GuestServiceExports.cs, hw_vm_guest_info and hw_vm_copy_file_to_guest).
+    /// 17: progress and cancellation of long jobs (hw_job_watch).
     /// </summary>
-    private const int AbiVersion = 16;
+    private const int AbiVersion = 17;
 
     [ThreadStatic] private static string? s_lastError;
 
     private static readonly Lazy<IHyperVBackend> s_backend = new(CreateBackend);
+
+    /// <summary>
+    /// Watches the long jobs that later calls on this thread start: the callback gets a percentage and returns non-zero to
+    /// cancel. Null stops watching; the caller must do that before the callback goes away.
+    /// </summary>
+    [UnmanagedCallersOnly(EntryPoint = "hw_job_watch", CallConvs = [typeof(CallConvCdecl)])]
+    public static unsafe int JobWatchExport(delegate* unmanaged[Cdecl]<int, int> callback)
+    {
+        if (callback == null)
+        {
+            JobWatch.Set(null);
+        }
+        else
+        {
+            var target = (nint)callback;
+            JobWatch.Set(percent => ((delegate* unmanaged[Cdecl]<int, int>)target)(percent) != 0);
+        }
+
+        return 0;
+    }
 
     [UnmanagedCallersOnly(EntryPoint = "hw_abi_version", CallConvs = [typeof(CallConvCdecl)])]
     public static int AbiVersionExport() => AbiVersion;

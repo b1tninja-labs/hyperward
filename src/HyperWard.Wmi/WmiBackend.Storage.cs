@@ -40,7 +40,7 @@ public sealed partial class WmiBackend
             var xml = DiskSettingXml(request);
             using var parameters = app.NewParameterSet();
             parameters.AddString("VirtualDiskSettingData", xml);
-            WaitForMethod(session, session.Invoke(Ns, services[0], "CreateVirtualHardDisk", parameters), "create_vhd", FamilyOf("CreateVirtualHardDisk"));
+            WaitForMethod(session, session.Invoke(Ns, services[0], "CreateVirtualHardDisk", parameters), "create_vhd", FamilyOf("CreateVirtualHardDisk"), watch: app);
             return new DiskInfo(null, null, request.Path, request.Kind == "differencing" ? null : request.SizeGb, request.Kind, null, null, false);
         }
         finally

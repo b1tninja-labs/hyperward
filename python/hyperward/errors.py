@@ -18,6 +18,7 @@ class ErrorCode(enum.IntEnum):
     INVALID_STATE = 9
     ALREADY_EXISTS = 10
     APPROVAL_REQUIRED = 11
+    CANCELLED = 12
     INTERNAL = 99
 
     @classmethod
