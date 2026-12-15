@@ -13,7 +13,7 @@
 
 Tests that need a real Hyper-V or a guest running the agent skip, as they do locally.
 
-**mypy** takes its settings from `[tool.mypy]` in `python/pyproject.toml`: the `hyperward` package only (not the tests), as Python 3.12 on `win32`, with mypy's default strictness (no `--strict` and no `check_untyped_defs`). The `dev` extra holds it to 1.x from 1.20. The step was added on 2026-12-13 and **has not run on GitHub**, which cannot run the workflow at present (billing); locally `mypy hyperward` 1.20.2 reported no issues in 15 source files under CPython 3.14.3 (2026-12-13). `ruff` runs with its defaults and is pinned in the `dev` extra to 0.15.12: the first public run used the newest release (0.17.7) and it reported 59 findings the pinned one does not (2026-12-15). Move the pin on purpose, with the findings fixed in the same change.
+**mypy** takes its settings from `[tool.mypy]` in `python/pyproject.toml`: the `hyperward` package only (not the tests), as Python 3.12 on `win32`, with mypy's default strictness (no `--strict` and no `check_untyped_defs`). The `dev` extra holds it to 1.x from 1.20. The step was added on 2026-12-13 and passed on GitHub in the run for `2d940bb` (2026-12-15); locally `mypy hyperward` 1.20.2 reported no issues in 15 source files under CPython 3.14.3 (2026-12-13). `ruff` runs with its defaults and is pinned in the `dev` extra to 0.15.12: the first public run used the newest release (0.17.7) and it reported 59 findings the pinned one does not (2026-12-15). Move the pin on purpose, with the findings fixed in the same change.
 
 ## `agent-linux` (ubuntu-latest)
 

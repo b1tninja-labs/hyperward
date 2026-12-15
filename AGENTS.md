@@ -42,7 +42,7 @@ Run these from this directory. All must pass before a change is done; the first 
   test project, `-c` and `--filter` (first run only). CI does not run it.
 - Tests create directories only under the per-run root `hw-run-<pid>-<id>` that `TestTemp` makes in the temp directory (the
   process temp variables point into it); the run fails loudly if the root cannot be removed. Do not create test files elsewhere.
-- Nothing has ever run in GitHub Actions for this repository (`docs/ci.md` was written, not observed; row `ci.proven`).
+- CI first ran on the public repository on 2026-12-15 and failed four times (two Windows tests that assumed a non-elevated user and a fast machine, the DLL not copied for the Python build, an unpinned ruff, and a config check that refused the runner's OWNER RIGHTS entry); it passed at `2d940bb` (row `ci.proven`).
 
 ## Invariants
 
