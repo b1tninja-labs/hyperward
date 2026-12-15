@@ -387,15 +387,19 @@ public sealed partial class WmiBackend : IHyperVBackend
                 && !cancelled
                 && jobs[0]["Cancellable"] is true)
             {
-                // 4 is Terminate (DMTF CIM_ConcreteJob.RequestStateChange).
-                using var job = session.QueryOwned(Ns, $"SELECT * FROM {jobClass} WHERE InstanceID = '{WqlString(jobId)}'").FirstOrDefault();
-                if (job is not null)
+                cancelled = TerminateAccepted(() =>
                 {
+                    using var job = session.QueryOwned(Ns, $"SELECT * FROM {jobClass} WHERE InstanceID = '{WqlString(jobId)}'").FirstOrDefault();
+                    if (job is null)
+                    {
+                        return null;
+                    }
+
+                    // 4 is Terminate (DMTF CIM_ConcreteJob.RequestStateChange).
                     using var terminate = watch!.NewParameterSet();
                     terminate.AddUInt16("RequestedState", 4);
-                    session.Invoke(Ns, job, "RequestStateChange", terminate);
-                    cancelled = true;
-                }
+                    return session.Invoke(Ns, job, "RequestStateChange", terminate);
+                });
             }
 
             if (DateTime.UtcNow > deadline)
@@ -406,6 +410,23 @@ public sealed partial class WmiBackend : IHyperVBackend
             }
 
             Thread.Sleep(100);
+        }
+    }
+
+    /// <summary>
+    /// Makes a request to terminate a job; true when Hyper-V took it (0, or 4096 for a change it will make). A job can end between
+    /// the poll and the request, so a request that fails or is refused is no cancel and no failure of the call: the job's own state
+    /// says how it ended, and the request is made again at the next poll. Public only so that it can be tested without Hyper-V.
+    /// </summary>
+    public static bool TerminateAccepted(Func<CimInstance?> request)
+    {
+        try
+        {
+            return request() is { } output && Convert.ToUInt32(output["ReturnValue"]) is 0 or 4096;
+        }
+        catch (MiException)
+        {
+            return false;
         }
     }
 
