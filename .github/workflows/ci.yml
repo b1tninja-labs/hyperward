@@ -69,6 +69,10 @@ jobs:
           $dll = Join-Path $PWD "src\HyperWard.Native\bin\Release\net10.0-windows\win-x64\publish\hyperward_native.dll"
           if (-not (Test-Path $dll)) { throw "missing $dll" }
           "HYPERWARD_NATIVE_DLL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # The Python package's build hook refuses to build without the DLL in its _bin folder (scripts\publish-native.ps1 does the same copy).
+          $bin = Join-Path $PWD "python\hyperward\_bin"
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          Copy-Item -LiteralPath $dll -Destination $bin -Force
 
       - name: Publish the broker
         working-directory: hyperward
