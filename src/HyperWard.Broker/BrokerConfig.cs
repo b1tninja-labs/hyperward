@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using HyperWard.Core;
+using HyperWard.Guest;
 
 namespace HyperWard.Broker;
 
@@ -81,6 +82,12 @@ public sealed class BrokerConfig
     /// <summary>The default for <see cref="MaxSubscriptionsPerCaller"/>.</summary>
     public const int DefaultMaxSubscriptions = 2;
 
+    /// <summary>
+    /// How long a guest session may go untouched before the broker closes it, which kills its processes; from
+    /// <c>guest_idle_timeout_seconds</c> (60 to 3600, default 900). One value for every caller, fixed when the broker starts.
+    /// </summary>
+    public TimeSpan GuestIdleTimeout { get; init; } = GuestSessionTable.DefaultIdleTimeout;
+
     /// <summary>The operations each config entry puts behind an operator's approval (see <see cref="ApprovalOps"/>). Empty by default: no approval.</summary>
     public IReadOnlyList<(string Sid, IReadOnlySet<string> Ops)> ApprovalEntries { get; init; } = [];
 
@@ -129,7 +136,7 @@ public sealed class BrokerConfig
     /// HYPERWARD_POLICY_LIMITS text ("memory_mb=16384,processors=8,vms=20"); an optional <c>paths</c> is the HYPERWARD_POLICY_PATHS text
     /// (directories separated by ';'), and with none every disk operation is refused; an optional <c>export_paths</c> is the
     /// HYPERWARD_POLICY_EXPORT_PATHS text, and with none export is refused (a root that overlaps <c>paths</c> refuses the file); an optional <c>switches</c> is the
-    /// HYPERWARD_POLICY_SWITCHES text (switch ids and the words private, internal, external), and with none only private switches are allowed. an optional <c>trust_existing_disks</c> (true) is HYPERWARD_POLICY_TRUST_EXISTING_DISKS, and without it an existing disk is attached only if this broker made it or a VHD inspector read its parent chain. An optional top-level <c>vhdkit_cli</c> (an absolute path) and <c>vhdkit_cli_timeout_ms</c> configure the disk inspector. An optional per-caller <c>approval</c> lists tiers (operate, provision, destructive) or operations (see <see cref="ApprovalOps"/>) that need an operator's approval; the optional top-level <c>approval_ttl_seconds</c> (10 to 3600, default 300) and <c>approval_max_pending</c> (1 to 100, default 5 per caller) tune it. Anything malformed throws,
+    /// HYPERWARD_POLICY_SWITCHES text (switch ids and the words private, internal, external), and with none only private switches are allowed. an optional <c>trust_existing_disks</c> (true) is HYPERWARD_POLICY_TRUST_EXISTING_DISKS, and without it an existing disk is attached only if this broker made it or a VHD inspector read its parent chain. An optional top-level <c>vhdkit_cli</c> (an absolute path) and <c>vhdkit_cli_timeout_ms</c> configure the disk inspector. An optional per-caller <c>approval</c> lists tiers (operate, provision, destructive) or operations (see <see cref="ApprovalOps"/>) that need an operator's approval; the optional top-level <c>approval_ttl_seconds</c> (10 to 3600, default 300) and <c>approval_max_pending</c> (1 to 100, default 5 per caller) tune it. The optional top-level <c>guest_idle_timeout_seconds</c> (60 to 3600, default 900) is <see cref="GuestIdleTimeout"/>. Anything malformed throws,
     /// so a broken file stops the broker instead of widening or narrowing access by accident.
     /// </summary>
     /// <exception cref="HyperWardException">With <see cref="ErrorCode.InvalidArgument"/>.</exception>
@@ -202,6 +209,12 @@ public sealed class BrokerConfig
             throw new HyperWardException(ErrorCode.InvalidArgument, "Broker config: max_subscriptions_per_caller must be between 1 and 16.");
         }
 
+        var guestIdle = model.GuestIdleTimeoutSeconds ?? (int)GuestSessionTable.DefaultIdleTimeout.TotalSeconds;
+        if (guestIdle is < 60 or > 3600)
+        {
+            throw new HyperWardException(ErrorCode.InvalidArgument, "Broker config: guest_idle_timeout_seconds must be between 60 and 3600.");
+        }
+
         return new BrokerConfig(callers, model.VhdkitCli, model.VhdkitCliTimeoutMs) 
         {
             MaxSubscriptionsPerCaller = maxSubscriptions,
@@ -214,6 +227,7 @@ public sealed class BrokerConfig
             ApprovalEntries = approvals,
             ApprovalLifetime = TimeSpan.FromSeconds(ttl),
             ApprovalMaxPending = maxPending,
+            GuestIdleTimeout = TimeSpan.FromSeconds(guestIdle),
         };
     }
 
@@ -243,7 +257,8 @@ public sealed class BrokerConfig
         [property: JsonPropertyName("bad_requests_per_minute")] int? BadRequestsPerMinute = null,
         [property: JsonPropertyName("approval_ttl_seconds")] int? ApprovalTtlSeconds = null,
         [property: JsonPropertyName("approval_max_pending")] int? ApprovalMaxPending = null,
-        [property: JsonPropertyName("max_subscriptions_per_caller")] int? MaxSubscriptionsPerCaller = null);
+        [property: JsonPropertyName("max_subscriptions_per_caller")] int? MaxSubscriptionsPerCaller = null,
+        [property: JsonPropertyName("guest_idle_timeout_seconds")] int? GuestIdleTimeoutSeconds = null);
 }
 
 [JsonSerializable(typeof(BrokerConfig.FileModel))]

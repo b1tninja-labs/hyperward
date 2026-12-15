@@ -205,4 +205,4 @@ It holds no privilege of its own. In DLL mode it runs with the rights of whoever
 
 Guest sessions expire when idle in both modes: the broker and the DLL share one session table, so a session untouched for 15 minutes is closed and its processes killed, and the DLL allows at most 8 open sessions (the server's own limits, 4 sessions and 16 tracked processes, sit below that).
 
-Not built yet: remote transports (stdio only, on purpose), and a configurable guest-session idle timeout (only a test-only environment variable, `HYPERWARD_GUEST_IDLE_SECONDS`, changes it, in DLL mode).
+Not built yet: remote transports (stdio only, on purpose), and a configurable guest-session idle timeout in DLL mode (only a test-only environment variable, `HYPERWARD_GUEST_IDLE_SECONDS`, changes it there; the broker takes `guest_idle_timeout_seconds` in its config).

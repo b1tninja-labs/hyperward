@@ -549,6 +549,7 @@ What each field is:
 | `switches` | Switch ids and the words `private`, `internal`, `external` | `private` only |
 | `trust_existing_disks` | `true` lets an existing disk be attached without its parent chain being read | `false` |
 | `audit_file` (top level) | Where the audit trail is written | next to the config, `hyperward-broker-audit.jsonl` |
+| `guest_idle_timeout_seconds` (top level) | How long a guest session may go untouched before the broker closes it and its processes are killed, from 60 to 3600; one value for every caller, read when the broker starts | 900 (15 minutes) |
 
 ### Starting it
 

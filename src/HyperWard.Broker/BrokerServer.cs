@@ -65,7 +65,7 @@ public sealed class BrokerServer
 
     /// <summary>
     /// Creates a broker. <paramref name="audit"/> receives one line per decision. <paramref name="guests"/> holds
-    /// guest sessions for callers (default: Hyper-V sockets, closing a session after 15 minutes untouched).
+    /// guest sessions for callers (default: Hyper-V sockets, closing a session left untouched for the config's <see cref="BrokerConfig.GuestIdleTimeout"/>).
     /// <paramref name="vhdInspector"/> reads an existing disk's parent chain before it is attached (default: <see cref="NoVhdInspector"/>).
     /// <paramref name="auditLog"/> is the durable audit file: with it, every request gets a record, destructive and provision
     /// operations get a "started" record first, and they are refused while the file cannot be written. Without it only <paramref name="audit"/> lines exist.
@@ -103,9 +103,12 @@ public sealed class BrokerServer
         _config = config;
         _audit = audit ?? (_ => { });
         _events = new VmEventHub(backend, config.EventPollInterval, config.MaxSubscriptionsPerCaller, config.SubscriberQueueEvents, text => _audit(text), eventSource);
-        _guests = guests ?? new GuestSessionTable();
+        _guests = guests ?? new GuestSessionTable(idleTimeout: config.GuestIdleTimeout);
         WarmUp();
     }
+
+    /// <summary>How long the session table lets a guest session go untouched.</summary>
+    internal TimeSpan GuestIdleTimeout => _guests.IdleTimeout;
 
     /// <summary>
     /// Serializes once, on the starting thread, before any client connects. Observed: when the
