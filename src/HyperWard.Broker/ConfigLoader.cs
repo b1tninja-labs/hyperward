@@ -108,6 +108,8 @@ public sealed class ConfigLoader
     private static string Problem(List<string> findings) =>
         $"can be changed by an account that is not the service account, Administrators or SYSTEM: {string.Join("; ", findings)}. Remove that ACE (or take ownership), then start the broker again.";
 
+    private const string OwnerRightsSid = "S-1-3-4";
+
     private List<string> Findings(FileSystemSecurity security, bool directory)
     {
         var findings = new List<string>();
@@ -128,6 +130,13 @@ public sealed class ConfigLoader
         {
             var who = (SecurityIdentifier)rule.IdentityReference;
             if (rule.AccessControlType != AccessControlType.Allow || _trusted.Contains(who))
+            {
+                continue;
+            }
+
+            // OWNER RIGHTS gives its rights to whoever owns the object, no one else, and the owner was checked above. (Some
+            // build images add it to the temp directory.)
+            if (who.Value == OwnerRightsSid)
             {
                 continue;
             }
