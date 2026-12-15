@@ -49,3 +49,14 @@ The host address on `vEthernet (<prefix>_Internal)` (the name hyperward gives th
 ## Tests
 
 `tests/lab/test_lab_pxe_lab.py` runs the whole script in a child process with `HYPERWARD_BACKEND=fake` and `HYPERWARD_TEST_HOOKS=1` against `tests/lab/fake_pxeserve.py`, a stub that speaks only the contract (config line, ready line, decision log lines, `quit` and the stop file, plus failure modes). It covers the dry run changing nothing, each refusal (owner's word, TPM, external switch, missing tier, run folder in a repository or the root, missing boot file, existing switch or VM, foreign VM on the switch), a full three-scenario run with hashes, events, log and a clean prefix check, the stop file, a server that never says ready, a bind failure, a server that ignores `quit`, a silent guest and a refused line. Run them with `scripts\test-lab.ps1` (they use `HYPERWARD_NATIVE_DLL` or `python\hyperward\_bin` and skip without a DLL). They prove the runner's logic, not that Hyper-V behaves.
+
+## First real-host results, 2026-12-15
+
+Scenario A (generation 1, legacy adapter, BIOS PXE), dedicated internal switch, host 192.168.77.1/24, pxeserve full DHCP, boot file `pxekit-nbp-bios.bin` (121 bytes, first-party), guest ROM "Hyper-V PXE Network Boot 09.14.2011". Not elevated except for the operator steps.
+
+- Run 5, plain pxeserve: DHCP OFFER and ACK were sent (broadcast, flags 0x8000), then the guest sent DHCPDECLINE after every ACK with doubling waits and never asked for the file. Level 1 NEGATIVE.
+- Run 6, `--log-packets --pxe-vendor-option` (option 43 = `06 01 08 FF`, PXE discovery control: use the boot file): the guest took 192.168.77.100, read the file by TFTP (`served`, 121 bytes) and the console screenshot shows `PXEKIT-NBP-BIOS-OK`. Level 1 PASS, and the marker was seen on the screenshot by hand (the runner does not check it).
+- Both flags were on together, so this run does not say whether option 43 alone is what the ROM needed; running without `--log-packets` would be the control.
+- The runner's foreign-VM check failed on the Saved orphans `hw-guest` and `hw-tpmprobe` (`list_nics` returns MI_Result 1 for them); it now skips non-running VMs it cannot read. That `list_nics` failure on Saved VMs is a hyperward finding that is not yet fixed.
+- The host adapter is named `vEthernet (<prefix>_Internal)`.
+- Operations exercised for the first time on a host here: `create_vswitch` (internal), `create_vm` generation 1, legacy `add_vm_nic`, `modify_vm` `boot_order`, power on and off, `delete`. `OpCatalog` statuses were not changed by this run.

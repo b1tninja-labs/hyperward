@@ -140,6 +140,7 @@ class Options:
     stop_method: str
     memory_mb: int
     emit_json: bool
+    extra_args: list[str] = dataclasses.field(default_factory=list)
 
     @property
     def switch(self) -> str:
@@ -181,7 +182,7 @@ class Options:
             args += ["--arch", f"{scenario.arch}={self.boot_file(scenario)}"]
         if log_file is not None:
             args += ["--log-file", str(log_file)]
-        return args
+        return args + list(self.extra_args)
 
 
 def stamp() -> str:
@@ -1114,6 +1115,12 @@ def build_options(argv: Sequence[str] | None) -> Options:
     p.add_argument("--stop-method", choices=("stdin", "file"), default="stdin")
     p.add_argument("--memory-mb", type=int, default=1024)
     p.add_argument(
+        "--pxeserve-arg",
+        action="append",
+        default=[],
+        help="an extra pxeserve flag, repeatable (e.g. --pxeserve-arg=--log-packets)",
+    )
+    p.add_argument(
         "--json",
         action="store_true",
         dest="emit_json",
@@ -1138,7 +1145,7 @@ def build_options(argv: Sequence[str] | None) -> Options:
     return Options(
         a.prefix, keys, a.root.resolve() if a.root else None, a.bios_file, a.uefi_file, a.host_ip, a.prefix_length, a.http_port,
         a.pxeserve, run_dir.resolve(), a.execute, a.operator_steps_done, a.go_timeout, a.hold_seconds, a.settle_seconds,
-        a.ready_timeout, a.stop_timeout, a.stop_method, a.memory_mb, a.emit_json,
+        a.ready_timeout, a.stop_timeout, a.stop_method, a.memory_mb, a.emit_json, list(a.pxeserve_arg),
     )  # fmt: skip
 
 
