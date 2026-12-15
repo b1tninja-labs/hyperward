@@ -7,18 +7,31 @@
             <RowDefinition Height="2*" />
             <RowDefinition Height="3*" />
         </Grid.RowDefinitions>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock Text="Your policy" FontSize="18" />
-                <ItemsControl ItemsSource="{Binding Policy}" AutomationProperties.Name="Policy">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </ScrollViewer>
-        <views:AuditView Grid.Row="1" Margin="0,12,0,0" DataContext="{Binding Audit}" />
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Your policy" Style="{StaticResource PageTitle}" Margin="0,0,0,12" />
+            <Border Style="{StaticResource Card}" Padding="16,10,8,10">
+                <Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <!-- One line per grant. Tiers are independent grants, so they are listed and never ranked or drawn as a scale. -->
+                        <ItemsControl ItemsSource="{Binding Policy}" AutomationProperties.Name="Policy" Focusable="False" Margin="0,0,8,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" VerticalAlignment="Top" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3,16,3" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Style="{StaticResource EmptyNote}" Margin="16,8"
+                               Visibility="{Binding Policy.Count, Converter={StaticResource VisibleWhenNone}}"
+                               Text="Not connected to the broker. Your policy is shown once it answers." />
+                </Grid>
+            </Border>
+        </DockPanel>
+        <views:AuditView Grid.Row="1" Margin="0,20,0,0" DataContext="{Binding Audit}" />
     </Grid>
 </UserControl>

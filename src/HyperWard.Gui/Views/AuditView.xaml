@@ -3,55 +3,50 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:gui="clr-namespace:HyperWard.Gui">
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Audit" FontSize="18" />
-            <gui:ButtonsControl ItemsSource="{Binding Actions}" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <!-- A disabled control says why: as accessible help text, and as a tooltip that also shows while disabled. -->
-                        <Button Content="{Binding Label}" Command="{Binding}" Margin="0,0,6,6" Padding="10,3"
-                                ToolTip="{Binding Reason}" ToolTipService.ShowOnDisabled="True"
-                                AutomationProperties.AutomationId="{Binding Id}"
-                                AutomationProperties.HelpText="{Binding Reason}">
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsEnabled" Value="True">
-                                            <Setter Property="ToolTipService.IsEnabled" Value="False" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </gui:ButtonsControl>
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,4"
-                       AutomationProperties.AutomationId="AuditStatus" />
-            <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Margin="0,0,0,4"
-                       AutomationProperties.AutomationId="AuditWarning" />
-        </StackPanel>
-        <DataGrid ItemsSource="{Binding Rows}" SelectionMode="Single"
-                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="False"
-                  HeadersVisibility="Column"
-                  AutomationProperties.Name="Audit entries" AutomationProperties.AutomationId="AuditEntries">
-            <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
-                </Style>
-            </DataGrid.RowStyle>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Time" Binding="{Binding Time, Mode=OneWay}" Width="130" />
-                <DataGridTextColumn Header="Operation" Binding="{Binding Operation, Mode=OneWay}" Width="130" />
-                <DataGridTextColumn Header="Virtual machine" Binding="{Binding VirtualMachine, Mode=OneWay}" Width="180" />
-                <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome, Mode=OneWay}" Width="220" />
-                <DataGridTextColumn Header="Other ids" Binding="{Binding Ids, Mode=OneWay}" Width="*" />
-            </DataGrid.Columns>
-        </DataGrid>
+        <DockPanel DockPanel.Dock="Top">
+            <gui:ButtonsControl DockPanel.Dock="Right" ItemsSource="{Binding Actions}" ItemTemplate="{StaticResource ActionButtonTemplate}"
+                                ItemsPanel="{StaticResource Wrap}" Focusable="False" VerticalAlignment="Top" />
+            <StackPanel Margin="0,0,16,8">
+                <TextBlock Text="Audit" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Hint}" Margin="0,2,0,0"
+                           AutomationProperties.AutomationId="AuditStatus" />
+                <DockPanel Margin="0,2,0,0">
+                    <Path Style="{StaticResource WarningMark}" Tag="{Binding Warning, Mode=OneWay}" />
+                    <TextBlock Text="{Binding Warning}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="AuditWarning" />
+                </DockPanel>
+            </StackPanel>
+        </DockPanel>
+        <Grid>
+            <DataGrid RowStyle="{StaticResource NamedRow}" ItemsSource="{Binding Rows}" SelectionMode="Single" CanUserSortColumns="False"
+                      AutomationProperties.Name="Audit entries" AutomationProperties.AutomationId="AuditEntries">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Time" Binding="{Binding Time, Mode=OneWay}" Width="170" />
+                    <DataGridTextColumn Header="Operation" Binding="{Binding Operation, Mode=OneWay}" Width="170" />
+                    <DataGridTextColumn Header="Virtual machine" Binding="{Binding VirtualMachine, Mode=OneWay}" Width="210" />
+                    <!-- The outcome is words and a code name; the shape beside them repeats them and is never the only sign. -->
+                    <DataGridTemplateColumn Header="Outcome" Width="260" ClipboardContentBinding="{Binding Outcome, Mode=OneWay}">
+                        <DataGridTemplateColumn.CellStyle>
+                            <Style TargetType="DataGridCell" BasedOn="{StaticResource MarkedCell}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Outcome, Mode=OneWay}" />
+                            </Style>
+                        </DataGridTemplateColumn.CellStyle>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Style="{StaticResource OutcomeGlyph}" Margin="0,0,8,0"
+                                          Tag="{Binding Outcome, Mode=OneWay, Converter={StaticResource OutcomeKind}}" />
+                                    <TextBlock Text="{Binding Outcome, Mode=OneWay}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Other ids" Binding="{Binding Ids, Mode=OneWay}" Width="*" MinWidth="120" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Style="{StaticResource EmptyNote}"
+                       Visibility="{Binding Rows.Count, Converter={StaticResource VisibleWhenNone}}"
+                       Text="No audit entries to show." />
+        </Grid>
     </DockPanel>
 </UserControl>

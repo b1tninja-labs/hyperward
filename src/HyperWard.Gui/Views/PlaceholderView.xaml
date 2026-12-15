@@ -3,13 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
-            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
-            <TextBlock Text="This screen is not built yet." Margin="0,8" />
+            <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource PageTitle}" />
+            <ContentControl Content="{Binding Badge}" Style="{StaticResource Badge}" />
+            <TextBlock Text="This screen is not built yet." Margin="0,12" />
             <ItemsControl ItemsSource="{Binding Availability}" AutomationProperties.Name="Operations">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

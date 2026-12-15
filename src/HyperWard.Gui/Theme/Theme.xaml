@@ -1,0 +1,384 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:gui="clr-namespace:HyperWard.Gui">
+    <!--
+        The one place the GUI's look is decided (docs/gui-design.md section 11).
+
+        Controls come from WPF's own Fluent theme, merged in App.xaml before this file, which follows the light, dark and high-contrast
+        setting of Windows by itself. This file adds only what hyperward needs on top: spacing, type, cards, icon buttons, the marks
+        for states and outcomes, and the notes for empty tables and errors. Every brush here is a DynamicResource of that theme, so
+        the three modes need no code and no second set of colours, and in high contrast each resolves to a system colour.
+        Nothing here may be the only sign of a state: a mark always stands beside the word it repeats.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Icons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <gui:IconConverter x:Key="ActionIcon" />
+    <gui:IconConverter x:Key="ScreenIcon" Screen="True" />
+    <gui:RemovalConverter x:Key="IsRemoval" />
+    <gui:OutcomeConverter x:Key="OutcomeKind" />
+    <gui:EmptyConverter x:Key="VisibleWhenNone" />
+    <BooleanToVisibilityConverter x:Key="Visible" />
+
+    <!-- The mark, the same paths as assets/hyperward-mark.svg. Change both together. -->
+    <DrawingBrush x:Key="Brand.Mark" Stretch="Uniform">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#14958F" Geometry="M32 2.5 C24.5 7.4 16 9.8 6.5 10.2 V31 C6.5 45.6 16.4 56.4 32 61.5 Z" />
+                <GeometryDrawing Brush="#0B6E73" Geometry="M32 2.5 C39.5 7.4 48 9.8 57.5 10.2 V31 C57.5 45.6 47.6 56.4 32 61.5 Z" />
+                <GeometryDrawing Brush="#EAFBF8" Geometry="M25 15 H39 A7 7 0 0 1 46 22 V36 A7 7 0 0 1 39 43 H25 A7 7 0 0 1 18 36 V22 A7 7 0 0 1 25 15 Z M26 20.5 A2.5 2.5 0 0 0 23.5 23 V35 A2.5 2.5 0 0 0 26 37.5 H38 A2.5 2.5 0 0 0 40.5 35 V23 A2.5 2.5 0 0 0 38 20.5 Z" />
+                <GeometryDrawing Brush="#FFC857" Geometry="M30 25 H34 A2 2 0 0 1 36 27 V31 A2 2 0 0 1 34 33 H30 A2 2 0 0 1 28 31 V27 A2 2 0 0 1 30 25 Z" />
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Spacing: steps of 4. A screen is padded by PagePadding; sections are 16 apart; a label sits 4 above its field. -->
+    <Thickness x:Key="PagePadding">24,20,24,16</Thickness>
+    <Thickness x:Key="SectionGap">0,16,0,0</Thickness>
+
+    <!-- Type. Sizes only: the family and the colour are the theme's, so text follows the Windows text settings. -->
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+    <Style x:Key="InlineLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- An outline icon of Icons.xaml, in the colour of the text around it (which is what greys it in a disabled button). -->
+    <Style x:Key="IconPath" TargetType="Path">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- A filled glyph of Icons.xaml (State.*, Mark.*). -->
+    <Style x:Key="GlyphPath" TargetType="Path">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Fill" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!--
+        A button for a UiAction: set its DataContext to the action. The label stays text; the icon is an aid beside it. A disabled
+        button says why, as accessible help text and as a tooltip that also shows while disabled (docs/gui-design.md section 6).
+    -->
+    <DataTemplate x:Key="ActionContent">
+        <StackPanel Orientation="Horizontal">
+            <Path x:Name="Icon" Style="{StaticResource IconPath}" Margin="0,0,8,0"
+                  Data="{Binding Id, Converter={StaticResource ActionIcon}}" />
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Data, ElementName=Icon}" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <!-- Something is removed for good: the icon is drawn in the theme's critical colour. The label already says "Delete". -->
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Id, Converter={StaticResource IsRemoval}}" Value="True" />
+                    <Condition Binding="{Binding IsEnabled}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </MultiDataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Command" Value="{Binding}" />
+        <Setter Property="Content" Value="{Binding}" />
+        <Setter Property="ContentTemplate" Value="{StaticResource ActionContent}" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="ToolTip" Value="{Binding Reason}" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="AutomationProperties.AutomationId" Value="{Binding Id}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding Reason}" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="True">
+                <Setter Property="ToolTipService.IsEnabled" Value="False" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The one action a form exists for, in the theme's accent. -->
+    <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="Command" Value="{Binding}" />
+        <Setter Property="Content" Value="{Binding}" />
+        <Setter Property="ContentTemplate" Value="{StaticResource ActionContent}" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="ToolTip" Value="{Binding Reason}" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="AutomationProperties.AutomationId" Value="{Binding Id}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding Reason}" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="True">
+                <Setter Property="ToolTipService.IsEnabled" Value="False" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- For a ButtonsControl or a ContentControl that holds a UiAction. -->
+    <DataTemplate x:Key="ActionButtonTemplate">
+        <Button Style="{StaticResource ActionButton}" />
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="Wrap">
+        <WrapPanel />
+    </ItemsPanelTemplate>
+
+    <!-- A group of buttons in a row that wraps: the groups stay whole and a gap sets them apart. -->
+    <Style x:Key="ButtonGroup" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+
+    <!-- A card: one group of related things on a screen. A GroupBox is drawn as one and keeps its name for UI Automation. -->
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style TargetType="GroupBox">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Margin" Value="{StaticResource SectionGap}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GroupBox">
+                    <Border Style="{StaticResource Card}" Padding="{TemplateBinding Padding}">
+                        <DockPanel>
+                            <ContentPresenter DockPanel.Dock="Top" ContentSource="Header" Margin="0,0,0,12" RecognizesAccessKey="True"
+                                              TextElement.FontSize="15" TextElement.FontWeight="SemiBold" />
+                            <ContentPresenter />
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The state of a virtual machine as a shape, for beside the word. DataContext: something with a State (a VmRow). -->
+    <Style x:Key="VmStateGlyph" TargetType="Path" BasedOn="{StaticResource GlyphPath}">
+        <Setter Property="Data" Value="{StaticResource State.Unknown}" />
+        <Setter Property="Fill" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding State}" Value="Running">
+                <Setter Property="Data" Value="{StaticResource State.Running}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="Off">
+                <Setter Property="Data" Value="{StaticResource State.Off}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="Saved">
+                <Setter Property="Data" Value="{StaticResource State.Saved}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="Paused">
+                <Setter Property="Data" Value="{StaticResource State.Paused}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="Transitioning">
+                <Setter Property="Data" Value="{StaticResource State.Transitioning}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            </DataTrigger>
+            <!-- In a selected row the mark takes the colour of the selected text: the theme's selection colour is not ours to draw on. -->
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}, FallbackValue=False}" Value="True">
+                <Setter Property="Fill" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <DataTemplate x:Key="VmStateCell">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Path Style="{StaticResource VmStateGlyph}" Margin="0,0,8,0" />
+            <TextBlock Text="{Binding State, Mode=OneWay}" VerticalAlignment="Center" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- An outcome as a shape, for beside the words. Tag: a kind from OutcomeConverter. -->
+    <Style x:Key="OutcomeGlyph" TargetType="Path" BasedOn="{StaticResource GlyphPath}">
+        <Setter Property="Data" Value="{StaticResource Mark.Busy}" />
+        <Setter Property="Fill" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="Done">
+                <Setter Property="Data" Value="{StaticResource Mark.Done}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="Refused">
+                <Setter Property="Data" Value="{StaticResource Mark.Refused}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="Caution">
+                <Setter Property="Data" Value="{StaticResource Mark.Caution}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="Failed">
+                <Setter Property="Data" Value="{StaticResource Mark.Failed}" />
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="NotSent">
+                <Setter Property="Data" Value="{StaticResource Mark.NotSent}" />
+            </Trigger>
+            <!-- In a selected row the mark takes the colour of the selected text: the theme's selection colour is not ours to draw on. -->
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}, FallbackValue=False}" Value="True">
+                <Setter Property="Fill" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
+        Notes. A note is a mark and a TextBlock side by side; the mark's Tag is bound to the same text and the mark is gone while
+        the text is empty. The TextBlock stays in place, empty, so its automation id is always there.
+    -->
+    <Style x:Key="NoteMark" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Data" Value="{StaticResource Icon.Info}" />
+        <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Margin" Value="0,2,8,0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="DockPanel.Dock" Value="Left" />
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Tag" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="ErrorMark" TargetType="Path" BasedOn="{StaticResource NoteMark}">
+        <Setter Property="Data" Value="{StaticResource Icon.Error}" />
+        <Setter Property="Stroke" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+    </Style>
+    <Style x:Key="WarningMark" TargetType="Path" BasedOn="{StaticResource NoteMark}">
+        <Setter Property="Data" Value="{StaticResource Icon.Warning}" />
+        <Setter Property="Stroke" Value="{DynamicResource SystemFillColorCautionBrush}" />
+    </Style>
+    <Style x:Key="ErrorText" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- "Not yet verified on a real host." Content: the screen's Badge text; nothing is drawn while it is empty. -->
+    <DataTemplate x:Key="BadgeContent">
+        <Border x:Name="Pill" CornerRadius="4" Padding="8,3" Margin="0,6,0,0" HorizontalAlignment="Left"
+                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Unverified}" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding}" Value="">
+                <Setter TargetName="Pill" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <Style x:Key="Badge" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="ContentTemplate" Value="{StaticResource BadgeContent}" />
+    </Style>
+
+    <!-- What a table says while it has no rows: lies over it, takes no clicks. -->
+    <Style x:Key="EmptyNote" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxWidth" Value="420" />
+        <Setter Property="Margin" Value="16,36,16,8" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <!--
+        Tables. These build on the Fluent theme's styles by their keys: a style for a type that is based on "the style for that
+        type" from inside this file finds the old Windows theme and not Fluent's, and the rows then stay white in the dark theme.
+    -->
+    <Style TargetType="DataGrid" BasedOn="{StaticResource DefaultDataGridStyle}">
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="CanUserReorderColumns" Value="False" />
+    </Style>
+
+    <!-- A row is named for UI Automation by its view model, not by the view model's type. -->
+    <Style x:Key="NamedRow" TargetType="DataGridRow" BasedOn="{StaticResource DefaultDataGridRowStyle}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+    </Style>
+
+    <!-- An empty table cell has no text to be named by, and WPF then names it after the row's view model type. -->
+    <Style TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
+        <Setter Property="Padding" Value="5,0" />
+        <Setter Property="MinHeight" Value="30" />
+        <!--
+            The Fluent cell with two changes: the content is centred in the row's height (text sat at the top of the row beside
+            a centred mark) and the focus border is always there, clear until the cell has focus, so that focus does not move
+            the text. The brushes are the theme's own, so selection and focus follow light, dark and high contrast.
+        -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Grid x:Name="Border" Background="Transparent" SnapsToDevicePixels="True">
+                        <Border x:Name="Focus" BorderBrush="Transparent" BorderThickness="1" />
+                        <ContentPresenter VerticalAlignment="Center" Margin="{TemplateBinding Padding}"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource DataGridRowSelectedBackgroundThemeBrush}" />
+                            <Setter Property="TextElement.Foreground" Value="{DynamicResource DataGridRowSelectedForegroundThemeBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Focus" Property="BorderBrush" Value="{DynamicResource {x:Static DataGrid.FocusBorderBrushKey}}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Content.Text, RelativeSource={RelativeSource Self}}" Value="">
+                <Setter Property="AutomationProperties.Name" Value="Empty" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- A cell that draws a mark beside its text is named by that text: set AutomationProperties.Name in a style based on this. -->
+    <Style x:Key="MarkedCell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}" />
+
+    <!-- The list of screens on the left. -->
+    <DataTemplate x:Key="ScreenItem">
+        <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource IconPath}" Margin="0,0,12,0" Data="{Binding Section, Converter={StaticResource ScreenIcon}}" />
+            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

@@ -1,46 +1,174 @@
 <Window x:Class="HyperWard.Gui.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="hyperward" Width="1100" Height="700" MinWidth="700" MinHeight="450"
+        Title="hyperward" Icon="Assets/hyperward.ico" Width="1180" Height="740" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen">
-    <DockPanel>
-        <!-- Screen 3.1: the connection and policy banner, always visible. -->
-        <Border DockPanel.Dock="Top" Padding="8" BorderThickness="0,0,0,1"
-                BorderBrush="{x:Static SystemColors.ControlDarkBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Moves while the broker is being looked for; the banner's words say the same. It lies on the banner's lower edge. -->
+        <ProgressBar VerticalAlignment="Bottom" Height="3" IsIndeterminate="True" Panel.ZIndex="1" Focusable="False"
+                     AutomationProperties.Name="Connecting to the broker">
+            <ProgressBar.Style>
+                <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding State}" Value="Connecting">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="BrokerNotRunning">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ProgressBar.Style>
+        </ProgressBar>
+
+        <!-- Screen 3.1: the connection and policy banner, always visible. Its mark repeats the state the words give. -->
+        <Border Padding="16,10,16,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding State}" Value="BrokerNotRunning">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="NotAuthorized">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="Failed">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <DockPanel>
-                <Button DockPanel.Dock="Right" VerticalAlignment="Top" Padding="10,3"
-                        Command="{Binding Reconnect}" Content="{Binding Reconnect.Label}"
-                        AutomationProperties.AutomationId="Reconnect" />
-                <StackPanel>
-                    <TextBlock Text="{Binding Banner}" FontWeight="SemiBold" TextWrapping="Wrap"
-                               AutomationProperties.AutomationId="Banner" />
-                    <TextBlock Text="{Binding PolicySummary}" TextWrapping="Wrap"
-                               AutomationProperties.AutomationId="PolicySummary" />
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ActionButton}" Margin="16,0,0,0"
+                        DataContext="{Binding Reconnect}" />
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                    <!-- A shape and not an image, so that UI Automation is not given a picture with no name: the word beside it is the name. -->
+                    <Rectangle Width="30" Height="30" Fill="{StaticResource Brand.Mark}" />
+                    <TextBlock VerticalAlignment="Center" Margin="10,0,0,2" FontSize="20">
+                        <Run Text="hyper" /><Run Text="ward" FontWeight="SemiBold" />
+                    </TextBlock>
                 </StackPanel>
+                <DockPanel VerticalAlignment="Center">
+                    <Path DockPanel.Dock="Left" Margin="0,3,10,0" VerticalAlignment="Top">
+                        <Path.Style>
+                            <Style TargetType="Path" BasedOn="{StaticResource GlyphPath}">
+                                <Setter Property="Data" Value="{StaticResource Mark.Busy}" />
+                                <Setter Property="Fill" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding State}" Value="Connected">
+                                        <Setter Property="Data" Value="{StaticResource Mark.Done}" />
+                                        <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="BrokerNotRunning">
+                                        <Setter Property="Data" Value="{StaticResource Mark.Caution}" />
+                                        <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="NotAuthorized">
+                                        <Setter Property="Data" Value="{StaticResource Mark.Refused}" />
+                                        <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Failed">
+                                        <Setter Property="Data" Value="{StaticResource Mark.Failed}" />
+                                        <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Path.Style>
+                    </Path>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Banner}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="Banner" />
+                        <TextBlock Text="{Binding PolicySummary}" Style="{StaticResource Hint}"
+                                   AutomationProperties.AutomationId="PolicySummary" />
+                    </StackPanel>
+                </DockPanel>
             </DockPanel>
         </Border>
 
-        <DataGrid DockPanel.Dock="Bottom" Height="170" ItemsSource="{Binding Activity.Entries}"
-                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
-                  AutomationProperties.Name="Activity" AutomationProperties.AutomationId="Activity">
-            <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
-                </Style>
-            </DataGrid.RowStyle>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat=HH:mm:ss}" Width="70" />
-                <DataGridTextColumn Header="Operation" Binding="{Binding Operation, Mode=OneWay}" Width="150" />
-                <DataGridTextColumn Header="Target" Binding="{Binding Target, Mode=OneWay}" Width="150" />
-                <DataGridTextColumn Header="Result" Binding="{Binding Result, Mode=OneWay}" Width="230" />
-                <DataGridTextColumn Header="Message" Binding="{Binding Message, Mode=OneWay}" Width="*" />
-            </DataGrid.Columns>
-        </DataGrid>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="236" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="160" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="184" MinHeight="84" />
+            </Grid.RowDefinitions>
 
-        <ListBox DockPanel.Dock="Left" Width="200" ItemsSource="{Binding Screens}" SelectedItem="{Binding Current}"
-                 DisplayMemberPath="Title"
-                 AutomationProperties.Name="Screens" AutomationProperties.AutomationId="Screens" />
+            <ListBox Grid.RowSpan="3" ItemsSource="{Binding Screens}" SelectedItem="{Binding Current}" Padding="6,10"
+                     BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                     Background="{DynamicResource LayerFillColorDefaultBrush}"
+                     ItemTemplate="{StaticResource ScreenItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="Screens" AutomationProperties.AutomationId="Screens">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
 
-        <ContentControl Content="{Binding Current}" Margin="8" Focusable="False" />
-    </DockPanel>
+            <ContentControl Grid.Column="1" Content="{Binding Current}" Margin="{StaticResource PagePadding}" Focusable="False" />
+
+            <!-- Drag it, or focus it and press the up and down arrows, to give the activity pane more or less room. -->
+            <GridSplitter Grid.Column="1" Grid.Row="1" Height="5" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                          ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" KeyboardIncrement="24"
+                          Background="{DynamicResource DividerStrokeColorDefaultBrush}"
+                          AutomationProperties.Name="Resize the activity pane" AutomationProperties.AutomationId="ActivitySplitter" />
+
+            <!-- The activity pane: one row per request, with the broker's code and message verbatim. -->
+            <Border Grid.Column="1" Grid.Row="2" Background="{DynamicResource LayerFillColorDefaultBrush}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,8,24,6">
+                        <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Activity}" Margin="0,0,8,0" />
+                        <TextBlock Text="Activity" Style="{StaticResource SectionTitle}" />
+                    </StackPanel>
+                    <Grid Margin="16,0,16,10">
+                        <DataGrid RowStyle="{StaticResource NamedRow}" ItemsSource="{Binding Activity.Entries}"
+                                  AutomationProperties.Name="Activity" AutomationProperties.AutomationId="Activity">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat=HH:mm:ss}" Width="90" />
+                                <DataGridTextColumn Header="Operation" Binding="{Binding Operation, Mode=OneWay}" Width="170" />
+                                <DataGridTextColumn Header="Target" Binding="{Binding Target, Mode=OneWay}" Width="160" />
+                                <DataGridTemplateColumn Header="Result" Width="250" SortMemberPath="Result"
+                                                        ClipboardContentBinding="{Binding Result, Mode=OneWay}">
+                                    <DataGridTemplateColumn.CellStyle>
+                                        <Style TargetType="DataGridCell" BasedOn="{StaticResource MarkedCell}">
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Result, Mode=OneWay}" />
+                                        </Style>
+                                    </DataGridTemplateColumn.CellStyle>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Style="{StaticResource OutcomeGlyph}" Margin="0,0,8,0">
+                                                    <Path.Tag>
+                                                        <MultiBinding Converter="{StaticResource OutcomeKind}" Mode="OneWay">
+                                                            <Binding />
+                                                            <Binding Path="Result" Mode="OneWay" />
+                                                        </MultiBinding>
+                                                    </Path.Tag>
+                                                </Path>
+                                                <TextBlock Text="{Binding Result, Mode=OneWay}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Message" Binding="{Binding Message, Mode=OneWay}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Style="{StaticResource EmptyNote}"
+                                   Visibility="{Binding Activity.Entries.Count, Converter={StaticResource VisibleWhenNone}}"
+                                   Text="Nothing yet. Each request you make appears here with the broker's answer." />
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
 </Window>

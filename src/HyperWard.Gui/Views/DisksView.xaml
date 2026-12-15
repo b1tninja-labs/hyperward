@@ -1,121 +1,125 @@
 <UserControl x:Class="HyperWard.Gui.Views.DisksView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <ResourceDictionary Source="DeviceResources.xaml" />
-    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
-            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
-            <WrapPanel Margin="0,8">
-                <Label Content="Virtual _machine" Target="{Binding ElementName=Machine}" />
-                <ComboBox x:Name="Machine" Width="260" Margin="0,0,8,6" ItemsSource="{Binding Machines}" SelectedItem="{Binding Machine}"
+        <StackPanel Margin="0,0,12,0">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource PageTitle}" />
+            <ContentControl Content="{Binding Badge}" Style="{StaticResource Badge}" />
+            <WrapPanel Margin="0,16,0,0">
+                <Label Content="Virtual _machine" Target="{Binding ElementName=Machine}" Style="{StaticResource InlineLabel}" />
+                <ComboBox x:Name="Machine" Width="300" Margin="0,0,8,8" ItemsSource="{Binding Machines}" SelectedItem="{Binding Machine}"
                           DisplayMemberPath="AccessibleName"
                           AutomationProperties.Name="Virtual machine" AutomationProperties.AutomationId="DiskMachine" />
-                <ContentControl Content="{Binding Refresh}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                <ContentControl Content="{Binding Refresh}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False" />
             </WrapPanel>
-            <DataGrid ItemsSource="{Binding Disks}" SelectedItem="{Binding Selected}" SelectionMode="Single" Height="150"
-                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
-                      AutomationProperties.Name="Attached disks" AutomationProperties.AutomationId="Disks">
-                <DataGrid.RowStyle>
-                    <Style TargetType="DataGridRow">
-                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
-                    </Style>
-                </DataGrid.RowStyle>
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="File" Binding="{Binding Path, Mode=OneWay}" Width="*" />
-                    <DataGridTextColumn Header="Controller" Binding="{Binding Controller, Mode=OneWay}" Width="90" />
-                    <DataGridTextColumn Header="Location" Binding="{Binding Location, Mode=OneWay}" Width="80" />
-                    <DataGridTextColumn Header="Size" Binding="{Binding Size, Mode=OneWay}" Width="80" />
-                    <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="80" />
-                    <DataGridTextColumn Header="Access" Binding="{Binding Access, Mode=OneWay}" Width="110" />
-                </DataGrid.Columns>
-            </DataGrid>
-            <TextBlock Text="{Binding Status}" Margin="0,4" AutomationProperties.AutomationId="DiskStatus" />
-            <ContentControl Content="{Binding Detach}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False"
-                            HorizontalAlignment="Left" />
 
-            <GroupBox Header="Create or attach a disk" Padding="6" Margin="0,8,0,0">
+            <GroupBox Header="Attached disks" Margin="0,8,0,0">
                 <StackPanel>
-                    <Label Content="_Directory" Target="{Binding ElementName=Directory}" />
-                    <ComboBox x:Name="Directory" ItemsSource="{Binding Roots}" SelectedItem="{Binding Root}"
-                              AutomationProperties.Name="Directory" AutomationProperties.AutomationId="DiskRoot" />
-                    <Label Content="_File name in that directory" Target="{Binding ElementName=FileName}" />
-                    <TextBox x:Name="FileName" Text="{Binding FileName, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="File name" AutomationProperties.AutomationId="DiskFileName" />
-                    <TextBlock Text="{Binding PathPreview, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="DiskPath" />
-                    <WrapPanel Margin="0,6,0,0">
-                        <Label Content="_Size (GB)" Target="{Binding ElementName=Size}" />
-                        <TextBox x:Name="Size" Width="80" Margin="0,0,12,6" Text="{Binding SizeGb, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="Size in GB" AutomationProperties.AutomationId="DiskSize" />
-                        <CheckBox Content="Fi_xed size" IsChecked="{Binding FixedSize}" IsEnabled="{Binding CanChooseFixed, Mode=OneWay}"
-                                  VerticalAlignment="Center" ToolTip="{Binding FixedReason, Mode=OneWay}" ToolTipService.ShowOnDisabled="True"
-                                  AutomationProperties.HelpText="{Binding FixedReason, Mode=OneWay}"
-                                  AutomationProperties.AutomationId="DiskFixed" />
-                    </WrapPanel>
-                    <ContentControl Content="{Binding Create}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False"
-                                    HorizontalAlignment="Left" />
-                    <CheckBox Content="C_reate the file when attaching" IsChecked="{Binding CreateOnAttach}" Margin="0,6,0,0"
-                              AutomationProperties.AutomationId="DiskCreateOnAttach" />
-                    <WrapPanel Margin="0,6,0,0">
-                        <Label Content="C_ontroller" Target="{Binding ElementName=Controller}" />
-                        <ComboBox x:Name="Controller" Width="90" Margin="0,0,12,6" ItemsSource="{Binding Controllers}" SelectedItem="{Binding Controller}"
-                                  AutomationProperties.Name="Controller" AutomationProperties.AutomationId="DiskController" />
-                        <Label Content="_Location (optional)" Target="{Binding ElementName=Location}" />
-                        <TextBox x:Name="Location" Width="60" Margin="0,0,12,6" Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="Location, optional" AutomationProperties.AutomationId="DiskLocation" />
-                        <CheckBox Content="Read onl_y" IsChecked="{Binding ReadOnly}" IsEnabled="{Binding CanChooseReadOnly, Mode=OneWay}"
-                                  VerticalAlignment="Center" ToolTip="{Binding ReadOnlyReason, Mode=OneWay}" ToolTipService.ShowOnDisabled="True"
-                                  AutomationProperties.HelpText="{Binding ReadOnlyReason, Mode=OneWay}"
-                                  AutomationProperties.AutomationId="DiskReadOnly" />
-                    </WrapPanel>
-                    <ContentControl Content="{Binding Attach}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False"
+                    <Grid>
+                        <DataGrid RowStyle="{StaticResource NamedRow}" ItemsSource="{Binding Disks}" SelectedItem="{Binding Selected}" SelectionMode="Single" Height="170"
+                                  AutomationProperties.Name="Attached disks" AutomationProperties.AutomationId="Disks">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="File" Binding="{Binding Path, Mode=OneWay}" Width="*" MinWidth="160" />
+                                <DataGridTextColumn Header="Controller" Binding="{Binding Controller, Mode=OneWay}" Width="110" />
+                                <DataGridTextColumn Header="Location" Binding="{Binding Location, Mode=OneWay}" Width="100" />
+                                <DataGridTextColumn Header="Size" Binding="{Binding Size, Mode=OneWay}" Width="90" />
+                                <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="100" />
+                                <DataGridTextColumn Header="Access" Binding="{Binding Access, Mode=OneWay}" Width="130" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Style="{StaticResource EmptyNote}"
+                                   Visibility="{Binding Disks.Count, Converter={StaticResource VisibleWhenNone}}"
+                                   Text="No disks to show for this virtual machine." />
+                    </Grid>
+                    <TextBlock Text="{Binding Status}" Margin="0,8" Style="{StaticResource Hint}" AutomationProperties.AutomationId="DiskStatus" />
+                    <ContentControl Content="{Binding Detach}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False"
                                     HorizontalAlignment="Left" />
                 </StackPanel>
             </GroupBox>
 
-            <GroupBox Header="DVD drives and ISO media" Padding="6" Margin="0,8,0,0">
+            <GroupBox Header="Create or attach a disk">
                 <StackPanel>
-                    <DataGrid ItemsSource="{Binding Dvds}" SelectedItem="{Binding SelectedDvd}" SelectionMode="Single" Height="110"
-                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
-                              AutomationProperties.Name="DVD drives" AutomationProperties.AutomationId="DvdDrives">
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Controller" Binding="{Binding Controller, Mode=OneWay}" Width="90" />
-                            <DataGridTextColumn Header="Location" Binding="{Binding Location, Mode=OneWay}" Width="80" />
-                            <DataGridTextColumn Header="ISO file" Binding="{Binding Media, Mode=OneWay}" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <TextBlock Text="{Binding DvdStatus}" Margin="0,4" AutomationProperties.AutomationId="DvdStatus" />
+                    <Label Content="_Directory" Target="{Binding ElementName=Directory}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="Directory" ItemsSource="{Binding Roots}" SelectedItem="{Binding Root}" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Directory" AutomationProperties.AutomationId="DiskRoot" />
+                    <Label Content="_File name in that directory" Target="{Binding ElementName=FileName}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="FileName" Text="{Binding FileName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="File name" AutomationProperties.AutomationId="DiskFileName" />
+                    <TextBlock Text="{Binding PathPreview, Mode=OneWay}" Style="{StaticResource Hint}" Margin="0,4,0,0"
+                               AutomationProperties.AutomationId="DiskPath" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <Label Content="_Size (GB)" Target="{Binding ElementName=Size}" Style="{StaticResource InlineLabel}" />
+                        <TextBox x:Name="Size" Width="100" Margin="0,0,16,8" Text="{Binding SizeGb, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Size in GB" AutomationProperties.AutomationId="DiskSize" />
+                        <CheckBox Content="Fi_xed size" IsChecked="{Binding FixedSize}" IsEnabled="{Binding CanChooseFixed, Mode=OneWay}"
+                                  VerticalAlignment="Center" Margin="0,0,16,8"
+                                  ToolTip="{Binding FixedReason, Mode=OneWay}" ToolTipService.ShowOnDisabled="True"
+                                  AutomationProperties.HelpText="{Binding FixedReason, Mode=OneWay}"
+                                  AutomationProperties.AutomationId="DiskFixed" />
+                    </WrapPanel>
+                    <ContentControl Content="{Binding Create}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False"
+                                    HorizontalAlignment="Left" />
+                    <CheckBox Content="C_reate the file when attaching" IsChecked="{Binding CreateOnAttach}" Margin="0,8,0,0"
+                              AutomationProperties.AutomationId="DiskCreateOnAttach" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <Label Content="C_ontroller" Target="{Binding ElementName=Controller}" Style="{StaticResource InlineLabel}" />
+                        <ComboBox x:Name="Controller" Width="120" Margin="0,0,16,8" ItemsSource="{Binding Controllers}" SelectedItem="{Binding Controller}"
+                                  AutomationProperties.Name="Controller" AutomationProperties.AutomationId="DiskController" />
+                        <Label Content="_Location (optional)" Target="{Binding ElementName=Location}" Style="{StaticResource InlineLabel}" />
+                        <TextBox x:Name="Location" Width="80" Margin="0,0,16,8" Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Location, optional" AutomationProperties.AutomationId="DiskLocation" />
+                        <CheckBox Content="Read onl_y" IsChecked="{Binding ReadOnly}" IsEnabled="{Binding CanChooseReadOnly, Mode=OneWay}"
+                                  VerticalAlignment="Center" Margin="0,0,16,8"
+                                  ToolTip="{Binding ReadOnlyReason, Mode=OneWay}" ToolTipService.ShowOnDisabled="True"
+                                  AutomationProperties.HelpText="{Binding ReadOnlyReason, Mode=OneWay}"
+                                  AutomationProperties.AutomationId="DiskReadOnly" />
+                    </WrapPanel>
+                    <ContentControl Content="{Binding Attach}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False"
+                                    HorizontalAlignment="Left" />
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="DVD drives and ISO media">
+                <StackPanel>
+                    <Grid>
+                        <DataGrid RowStyle="{StaticResource NamedRow}" ItemsSource="{Binding Dvds}" SelectedItem="{Binding SelectedDvd}" SelectionMode="Single" Height="140"
+                                  AutomationProperties.Name="DVD drives" AutomationProperties.AutomationId="DvdDrives">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Controller" Binding="{Binding Controller, Mode=OneWay}" Width="110" />
+                                <DataGridTextColumn Header="Location" Binding="{Binding Location, Mode=OneWay}" Width="100" />
+                                <DataGridTextColumn Header="ISO file" Binding="{Binding Media, Mode=OneWay}" Width="*" MinWidth="160" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Style="{StaticResource EmptyNote}"
+                                   Visibility="{Binding Dvds.Count, Converter={StaticResource VisibleWhenNone}}"
+                                   Text="No DVD drives to show for this virtual machine." />
+                    </Grid>
+                    <TextBlock Text="{Binding DvdStatus}" Margin="0,8" Style="{StaticResource Hint}" AutomationProperties.AutomationId="DvdStatus" />
                     <WrapPanel>
-                        <ContentControl Content="{Binding Eject}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
-                        <ContentControl Content="{Binding RemoveDvd}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                        <ContentControl Content="{Binding Eject}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False" />
+                        <ContentControl Content="{Binding RemoveDvd}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False" />
                     </WrapPanel>
 
-                    <Label Content="_ISO directory" Target="{Binding ElementName=IsoDirectory}" />
-                    <ComboBox x:Name="IsoDirectory" ItemsSource="{Binding Roots}" SelectedItem="{Binding IsoRoot}"
+                    <Label Content="_ISO directory" Target="{Binding ElementName=IsoDirectory}" Style="{StaticResource FieldLabel}" />
+                    <ComboBox x:Name="IsoDirectory" ItemsSource="{Binding Roots}" SelectedItem="{Binding IsoRoot}" HorizontalAlignment="Stretch"
                               AutomationProperties.Name="ISO directory" AutomationProperties.AutomationId="IsoRoot" />
-                    <Label Content="ISO file n_ame in that directory" Target="{Binding ElementName=IsoName}" />
+                    <Label Content="ISO file n_ame in that directory" Target="{Binding ElementName=IsoName}" Style="{StaticResource FieldLabel}" />
                     <TextBox x:Name="IsoName" Text="{Binding IsoName, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="ISO file name" AutomationProperties.AutomationId="IsoName" />
-                    <TextBlock Text="{Binding IsoPreview, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="IsoPath" />
-                    <ContentControl Content="{Binding Insert}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False"
-                                    HorizontalAlignment="Left" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding IsoPreview, Mode=OneWay}" Style="{StaticResource Hint}" Margin="0,4,0,0"
+                               AutomationProperties.AutomationId="IsoPath" />
+                    <ContentControl Content="{Binding Insert}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False"
+                                    HorizontalAlignment="Left" Margin="0,12,0,0" />
 
-                    <WrapPanel Margin="0,6,0,0">
-                        <Label Content="D_VD controller" Target="{Binding ElementName=DvdController}" />
-                        <ComboBox x:Name="DvdController" Width="90" Margin="0,0,12,6" ItemsSource="{Binding Controllers}"
+                    <WrapPanel Margin="0,8,0,0">
+                        <Label Content="D_VD controller" Target="{Binding ElementName=DvdController}" Style="{StaticResource InlineLabel}" />
+                        <ComboBox x:Name="DvdController" Width="120" Margin="0,0,16,8" ItemsSource="{Binding Controllers}"
                                   SelectedItem="{Binding DvdController}"
                                   AutomationProperties.Name="DVD controller" AutomationProperties.AutomationId="DvdController" />
-                        <Label Content="Slo_t (optional)" Target="{Binding ElementName=DvdLocation}" />
-                        <TextBox x:Name="DvdLocation" Width="60" Margin="0,0,12,6" Text="{Binding DvdLocation, UpdateSourceTrigger=PropertyChanged}"
+                        <Label Content="Slo_t (optional)" Target="{Binding ElementName=DvdLocation}" Style="{StaticResource InlineLabel}" />
+                        <TextBox x:Name="DvdLocation" Width="80" Margin="0,0,16,8" Text="{Binding DvdLocation, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="DVD location, optional" AutomationProperties.AutomationId="DvdLocation" />
-                        <ContentControl Content="{Binding AddDvd}" ContentTemplate="{StaticResource DeviceAction}" Focusable="False" />
+                        <ContentControl Content="{Binding AddDvd}" ContentTemplate="{StaticResource ActionButtonTemplate}" Focusable="False" />
                     </WrapPanel>
                 </StackPanel>
             </GroupBox>

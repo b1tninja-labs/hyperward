@@ -1,101 +1,122 @@
 <UserControl x:Class="HyperWard.Gui.Views.VmSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible" />
-        <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Padding" Value="10,3" />
-            <Setter Property="Margin" Value="0,0,6,0" />
-            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="True">
-                    <Setter Property="ToolTipService.IsEnabled" Value="False" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="460" HorizontalAlignment="Left" MinWidth="320">
-            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="18" />
-            <TextBlock Text="{Binding Badge}" FontStyle="Italic" />
+        <StackPanel MaxWidth="640" HorizontalAlignment="Left" MinWidth="320" Margin="0,0,12,0">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource PageTitle}" />
+            <ContentControl Content="{Binding Badge}" Style="{StaticResource Badge}" />
 
-            <Label Content="_Virtual machine" Target="{Binding ElementName=VmBox}" Padding="0" Margin="0,8,0,2" />
-            <ComboBox x:Name="VmBox" ItemsSource="{Binding Vms}" SelectedItem="{Binding Target}" DisplayMemberPath="Name"
-                      AutomationProperties.Name="Virtual machine" AutomationProperties.AutomationId="SettingsVm" />
-            <TextBlock Text="{Binding Heading, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
-                       AutomationProperties.AutomationId="SettingsHeading" />
+            <Border Style="{StaticResource Card}" Margin="{StaticResource SectionGap}">
+                <StackPanel>
+                    <Label Content="_Virtual machine" Target="{Binding ElementName=VmBox}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="VmBox" ItemsSource="{Binding Vms}" SelectedItem="{Binding Target}" DisplayMemberPath="Name"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Virtual machine" AutomationProperties.AutomationId="SettingsVm" />
+                    <TextBlock Text="{Binding Heading, Mode=OneWay}" Style="{StaticResource Hint}" Margin="0,6,0,0"
+                               AutomationProperties.AutomationId="SettingsHeading" />
 
-            <Label Content="_Memory (MB)" Target="{Binding ElementName=MemoryBox}" Padding="0" Margin="0,8,0,2" />
-            <TextBox x:Name="MemoryBox" Text="{Binding MemoryMb, UpdateSourceTrigger=PropertyChanged}"
-                     IsEnabled="{Binding MemoryGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding MemoryGate.ToolTip, Mode=OneWay}"
-                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Memory in megabytes"
-                     AutomationProperties.HelpText="{Binding MemoryGate.Reason, Mode=OneWay}"
-                     AutomationProperties.AutomationId="SettingsMemory" />
+                    <!-- Two fields to a row; the order across and down is the order of the tab key. -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Label Content="_Memory (MB)" Target="{Binding ElementName=MemoryBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="MemoryBox" Text="{Binding MemoryMb, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding MemoryGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding MemoryGate.ToolTip, Mode=OneWay}"
+                                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Memory in megabytes"
+                                     AutomationProperties.HelpText="{Binding MemoryGate.Reason, Mode=OneWay}"
+                                     AutomationProperties.AutomationId="SettingsMemory" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <Label Content="_Processors" Target="{Binding ElementName=ProcessorsBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="ProcessorsBox" Text="{Binding Processors, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding ProcessorsGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding ProcessorsGate.ToolTip, Mode=OneWay}"
+                                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Processors"
+                                     AutomationProperties.HelpText="{Binding ProcessorsGate.Reason, Mode=OneWay}"
+                                     AutomationProperties.AutomationId="SettingsProcessors" />
+                        </StackPanel>
+                    </Grid>
 
-            <Label Content="_Processors" Target="{Binding ElementName=ProcessorsBox}" Padding="0" Margin="0,8,0,2" />
-            <TextBox x:Name="ProcessorsBox" Text="{Binding Processors, UpdateSourceTrigger=PropertyChanged}"
-                     IsEnabled="{Binding ProcessorsGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding ProcessorsGate.ToolTip, Mode=OneWay}"
-                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Processors"
-                     AutomationProperties.HelpText="{Binding ProcessorsGate.Reason, Mode=OneWay}"
-                     AutomationProperties.AutomationId="SettingsProcessors" />
+                    <CheckBox Content="_Secure boot" IsChecked="{Binding SecureBoot}" Margin="0,12,0,0"
+                              IsEnabled="{Binding SecureBootGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding SecureBootGate.ToolTip, Mode=OneWay}"
+                              ToolTipService.ShowOnDisabled="True"
+                              AutomationProperties.HelpText="{Binding SecureBootGate.Reason, Mode=OneWay}"
+                              AutomationProperties.AutomationId="SettingsSecureBoot" />
 
-            <CheckBox Content="_Secure boot" IsChecked="{Binding SecureBoot}" Margin="0,10,0,0"
-                      IsEnabled="{Binding SecureBootGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding SecureBootGate.ToolTip, Mode=OneWay}"
-                      ToolTipService.ShowOnDisabled="True"
-                      AutomationProperties.HelpText="{Binding SecureBootGate.Reason, Mode=OneWay}"
-                      AutomationProperties.AutomationId="SettingsSecureBoot" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Label Content="Enhanced session _transport" Target="{Binding ElementName=TransportBox}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="TransportBox" ItemsSource="{Binding Transports}" SelectedItem="{Binding Transport}"
+                                      HorizontalAlignment="Stretch"
+                                      IsEnabled="{Binding TransportGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding TransportGate.ToolTip, Mode=OneWay}"
+                                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Enhanced session transport"
+                                      AutomationProperties.HelpText="{Binding TransportGate.Reason, Mode=OneWay}"
+                                      AutomationProperties.AutomationId="SettingsTransport" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <Label Content="_Network boot protocol (generation 2)" Target="{Binding ElementName=NetworkBootBox}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="NetworkBootBox" ItemsSource="{Binding NetworkBootProtocols}" SelectedItem="{Binding NetworkBootProtocol}"
+                                      HorizontalAlignment="Stretch"
+                                      IsEnabled="{Binding NetworkBootGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding NetworkBootGate.ToolTip, Mode=OneWay}"
+                                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Network boot protocol"
+                                      AutomationProperties.HelpText="{Binding NetworkBootGate.Reason, Mode=OneWay}"
+                                      AutomationProperties.AutomationId="SettingsNetworkBoot" />
+                        </StackPanel>
+                    </Grid>
 
-            <Label Content="Enhanced session _transport" Target="{Binding ElementName=TransportBox}" Padding="0" Margin="0,8,0,2" />
-            <ComboBox x:Name="TransportBox" ItemsSource="{Binding Transports}" SelectedItem="{Binding Transport}"
-                      IsEnabled="{Binding TransportGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding TransportGate.ToolTip, Mode=OneWay}"
-                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Enhanced session transport"
-                      AutomationProperties.HelpText="{Binding TransportGate.Reason, Mode=OneWay}"
-                      AutomationProperties.AutomationId="SettingsTransport" />
+                    <Label Content="_Boot order (generation 1: floppy, cd, ide, pxe, scsi)" Target="{Binding ElementName=BootOrderBox}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="BootOrderBox" Text="{Binding BootOrder, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding BootOrderGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding BootOrderGate.ToolTip, Mode=OneWay}"
+                             ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Boot order"
+                             AutomationProperties.HelpText="{Binding BootOrderGate.Reason, Mode=OneWay}"
+                             AutomationProperties.AutomationId="SettingsBootOrder" />
 
-            <Label Content="_Network boot protocol (generation 2)" Target="{Binding ElementName=NetworkBootBox}" Padding="0" Margin="0,8,0,2" />
-            <ComboBox x:Name="NetworkBootBox" ItemsSource="{Binding NetworkBootProtocols}" SelectedItem="{Binding NetworkBootProtocol}"
-                      IsEnabled="{Binding NetworkBootGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding NetworkBootGate.ToolTip, Mode=OneWay}"
-                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Network boot protocol"
-                      AutomationProperties.HelpText="{Binding NetworkBootGate.Reason, Mode=OneWay}"
-                      AutomationProperties.AutomationId="SettingsNetworkBoot" />
-
-            <Label Content="_Boot order (generation 1: floppy, cd, ide, pxe, scsi)" Target="{Binding ElementName=BootOrderBox}" Padding="0" Margin="0,8,0,2" />
-            <TextBox x:Name="BootOrderBox" Text="{Binding BootOrder, UpdateSourceTrigger=PropertyChanged}"
-                     IsEnabled="{Binding BootOrderGate.IsEnabled, Mode=OneWay}" ToolTip="{Binding BootOrderGate.ToolTip, Mode=OneWay}"
-                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Boot order"
-                     AutomationProperties.HelpText="{Binding BootOrderGate.Reason, Mode=OneWay}"
-                     AutomationProperties.AutomationId="SettingsBootOrder" />
-
-            <TextBlock Text="{Binding Limits, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0" />
-            <TextBlock Text="{Binding Error, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
-                       AutomationProperties.AutomationId="SettingsError" AutomationProperties.LiveSetting="Polite" />
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Button Style="{StaticResource ActionButton}" Content="{Binding Apply.Label}" Command="{Binding Apply}"
-                        ToolTip="{Binding Apply.Reason}" AutomationProperties.HelpText="{Binding Apply.Reason}"
-                        AutomationProperties.AutomationId="ApplySettings" />
-                <Button Style="{StaticResource ActionButton}" Content="{Binding Reload.Label}" Command="{Binding Reload}"
-                        ToolTip="{Binding Reload.Reason}" AutomationProperties.HelpText="{Binding Reload.Reason}"
-                        AutomationProperties.AutomationId="ReloadSettings" />
-            </StackPanel>
-            <TextBlock Text="{Binding Apply.Reason, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
-                       AutomationProperties.AutomationId="SettingsResult" AutomationProperties.LiveSetting="Polite" />
-
-            <TextBlock Text="Host" FontSize="16" Margin="0,16,0,4" />
-            <TextBlock Text="{Binding HostMode, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="HostMode" />
-            <StackPanel Visibility="{Binding IsHostToggleVisible, Mode=OneWay, Converter={StaticResource Visible}}">
-                <TextBlock Text="Changing this affects every VM on the host." Margin="0,4" />
-                <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource ActionButton}" Content="{Binding AllowEnhancedSession.Label}"
-                            Command="{Binding AllowEnhancedSession}" ToolTip="{Binding AllowEnhancedSession.Reason}"
-                            AutomationProperties.HelpText="{Binding AllowEnhancedSession.Reason}"
-                            AutomationProperties.AutomationId="AllowEnhancedSession" />
-                    <Button Style="{StaticResource ActionButton}" Content="{Binding ForbidEnhancedSession.Label}"
-                            Command="{Binding ForbidEnhancedSession}" ToolTip="{Binding ForbidEnhancedSession.Reason}"
-                            AutomationProperties.HelpText="{Binding ForbidEnhancedSession.Reason}"
-                            AutomationProperties.AutomationId="ForbidEnhancedSession" />
+                    <TextBlock Text="{Binding Limits, Mode=OneWay}" Style="{StaticResource Hint}" Margin="0,12,0,0" />
                 </StackPanel>
+            </Border>
+
+            <DockPanel Margin="0,12,0,0">
+                <Path Style="{StaticResource ErrorMark}" Tag="{Binding Error, Mode=OneWay}" />
+                <TextBlock Text="{Binding Error, Mode=OneWay}" Style="{StaticResource ErrorText}"
+                           AutomationProperties.AutomationId="SettingsError" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Style="{StaticResource PrimaryActionButton}" DataContext="{Binding Apply}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource ActionButton}" DataContext="{Binding Reload}" Margin="0,0,8,0" />
             </StackPanel>
+            <DockPanel Margin="0,8,0,0">
+                <Path Style="{StaticResource NoteMark}" Tag="{Binding Apply.Reason, Mode=OneWay}" />
+                <TextBlock Text="{Binding Apply.Reason, Mode=OneWay}" Style="{StaticResource Hint}" />
+            </DockPanel>
+            <DockPanel Margin="0,8,0,0">
+                <Path Style="{StaticResource NoteMark}" Tag="{Binding Message, Mode=OneWay}" />
+                <TextBlock Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="SettingsResult" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+
+            <GroupBox Header="Host">
+                <StackPanel>
+                    <TextBlock Text="{Binding HostMode, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="HostMode" />
+                    <StackPanel Visibility="{Binding IsHostToggleVisible, Mode=OneWay, Converter={StaticResource Visible}}">
+                        <DockPanel Margin="0,8,0,8">
+                            <Path Style="{StaticResource WarningMark}" Tag="shown" />
+                            <TextBlock Text="Changing this affects every VM on the host." TextWrapping="Wrap" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource ActionButton}" DataContext="{Binding AllowEnhancedSession}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource ActionButton}" DataContext="{Binding ForbidEnhancedSession}" Margin="0,0,8,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
