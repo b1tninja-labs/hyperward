@@ -111,6 +111,7 @@ Run these from this directory. All must pass before a change is done; the first 
 | `src/HyperWard.Guest`, `src/HyperWard.Agent` | Guest frame protocol and client; the Windows guest agent |
 | `src/HyperWard.Broker`, `src/HyperWard.Broker.Client` | The privileged named-pipe service; its typed .NET client |
 | `src/HyperWard.Gui`, `src/HyperWard.Gui.ViewModels` | The optional WPF management GUI and its UI-free view models; a broker client only. Nothing else references it |
+| `assets/` | The mark and the logo as SVG, original work; `scripts\build-icon.ps1` renders the mark into the GUI's `.ico` (`docs/gui-design.md` section 11) |
 | `ext/CimSharp/` | Git submodule: the MI/CIM client over `Mi.dll` (CimSharp; assembly `NativeCim`) |
 | `agent-linux/` | Linux guest agent spike in C (AF_VSOCK), loopback tests run in CI |
 | `python/` | `hyperward` package: ctypes binding, broker client, MCP server; tests in `python/tests` |

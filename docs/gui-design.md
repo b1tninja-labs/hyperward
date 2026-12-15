@@ -307,6 +307,24 @@ The script builds it and copies `rdpvm_ffi.dll` beside the Debug build of the GU
 
 **Not built.** Cursor shapes, clipboard, the microphone, device redirection, resizing the guest's desktop (1024 by 768 is asked for), Num and Caps Lock synchronisation, the horizontal wheel, touch, full screen.
 
+## 11. Look: theme, icons and the mark
+
+Added 2026-12-14 on a93a95c. Nothing in a view model changed: this is XAML, two converters and artwork.
+
+**Theme.** `App.xaml` merges WPF's own Fluent theme (`PresentationFramework.Fluent`, part of the .NET 10 desktop runtime, so no package) and then `Theme/Theme.xaml`. Fluent follows the Windows light, dark and high-contrast setting, and the app's own drawing uses only that theme's brushes (text, card, divider, and the success, caution, critical and neutral status brushes), so it follows too. `Theme.xaml` holds the spacing, the type styles (page title, section title, hint, field label), the card, the action button, the notes and the table styles; a view names a style and sets no colour or font size of its own. Table styles there are based on Fluent's by key (`DefaultDataGridStyle` and its row and cell styles): based on "the style for the type" from that file they found the old Windows theme, and the rows stayed white in the dark theme.
+
+**Icons.** `Theme/Icons.xaml` is the whole set, as path geometry on a 16 unit grid: 38 outline icons for actions and screens (`Icon.*`), 6 filled shapes for VM states (`State.*`) and 6 for outcomes (`Mark.*`). They were drawn for this project; no icon font or icon pack is used and none may be added without its license recorded here. `Theme/Glyphs.cs` maps an action's id, a screen's section and an outcome to a name in that file; an id it does not know gets no icon, which is harmless. A button's icon is beside its label and never instead of it.
+
+**State is never colour alone.** Each VM state and each outcome has its own shape (a triangle for Running, two bars for Paused, a ring for Off, an arrow onto a line for Saved; a tick, a barred circle, a triangle and a cross for done, refused, caution and failed) and the word is always beside it. In a selected table row the shape takes the colour of the selected text. A removal's trash icon is red, and the button still says what it removes and still asks.
+
+**Kept.** Every automation id and name, every access key, the order of the tab key within a form, the confirmations (Cancel is still the default button), the "not yet verified on a real host" badge and the guest-reported label of the Connect dialog. Compared on 2026-12-14 by dumping the UI Automation tree of each screen before and after: no id of the application's own was lost (the scroll bar's parts differ, they are the theme's). One stop was added to the tab order: the bar between the screen and the activity pane, which the arrow keys move.
+
+**Empty, waiting and failed.** An empty table says so in its own area (no VMs, no disks, no adapters, no checkpoints, no activity, no audit entries), a bar moves under the banner while the broker is looked for, and an error is a red mark with the broker's words beside it, verbatim as before.
+
+**The mark.** `assets/hyperward-mark.svg` (and `-small` for 24 pixels and under): a shield around a rounded square with a core, the guarded machine. `assets/hyperward-logo.svg` and `-dark.svg` add the name. All of it is original work under the repository's MIT license and is no vendor's logo. `scripts\build-icon.ps1` renders the two marks into `src/HyperWard.Gui/Assets/hyperward.ico` (16, 20, 24, 32, 40, 48, 64 and 256 pixels) with WPF, needing no other tool; run it again after changing a mark. The wordmark uses the system's sans-serif font and embeds none.
+
+**Verified, and not.** Looked at on 2026-12-14 on one computer (Windows 11 build 26300, 150 % scaling) against the in-memory backend: every screen, both confirmations, the Connect dialog and the console window without a connection, with VMs and without, in the light and the dark theme, as pictures of the application's own windows. Not verified: high contrast (the theme's high-contrast dictionary loads and the windows draw with it, but Windows was never put into a contrast theme), any screen reader, any scaling other than 150 %, a narrow window, Windows 10 or Windows Server, right-to-left, and anything on Hyper-V. The accent colour is the user's Windows accent and was seen with one.
+
 ## Open items
 
 - Real-host runs for provision steps 1 to 6 decide which badges go away (`docs/plan.md`, workstream A).
