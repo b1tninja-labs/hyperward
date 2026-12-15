@@ -17,6 +17,14 @@
 
   Expected: "listed" gets the VM list and a policy denial for a power action (pause, the least harmful one, in case the policy were to fail open), and fails when it tries
   Hyper-V directly; "unlisted" is refused by the pipe's access list before any request.
+
+  Three read-only requests of "listed" report on the broker itself. Compare what they print with:
+    whoami        caller hw-listed, server the service account, tiers ["read"], vms null, matched 1, empty paths,
+                  export_paths, copy_paths and approval_ops
+    capabilities  protocol_version and one entry per operation, each with op, tier, names_vm and status
+    audit_tail    enabled true, corrupt_lines 0, next_before null, and only this user's records, newest first: vm_power
+                  twice (outcome PolicyDenied, then started), then the outcomes (Ok) of list_vms, capabilities and whoami.
+                  No broker_start record, no caller or sid field.
 #>
 [CmdletBinding()]
 param()
@@ -94,8 +102,11 @@ try {
     $vm = (Get-VM | Select-Object -First 1).Id
     Invoke-As 'hw-listed' @('--direct')
     Invoke-As 'hw-listed' @('--client', 'whoami')
+    Invoke-As 'hw-listed' @('--client', 'capabilities')
     Invoke-As 'hw-listed' @('--client', 'list_vms')
     Invoke-As 'hw-listed' @('--client', 'vm_power', "$vm", 'pause')
+    # Last, so that the requests above are what it has to show.
+    Invoke-As 'hw-listed' @('--client', 'audit_tail')
 
     Write-Host '== unlisted user'
     Invoke-As 'hw-unlisted' @('--client', 'list_vms')

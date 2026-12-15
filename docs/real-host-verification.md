@@ -187,6 +187,22 @@ PXE booting itself is not tried (`pxe.lab-integration`).
 
 `-BrokerPipe hyperward-broker` (the pipe name) runs the operations through the broker as a service account, which is what settles W30. The broker's config must grant the caller `read`, `operate`, `provision` and `destructive`, with the scratch directory (print it first: `$env:TEMP\hw-prov-<runid>` is only known once the script starts, so pick `-ScratchRoot` and put that folder in the broker's path list) and the switches allowed. The checks that start a child with a narrower policy (S1.07, S2.04's last case, S3.03/S3.04, S6.04) and the over-limit checks (S1.05, S4.07) do not apply there and are recorded as notes, not results. The PowerShell reads still use this account, so it still needs the rights.
 
+## The broker's own reads: `verify-broker.ps1`
+
+`scripts\verify-broker.ps1` runs the broker as the service account `NT SERVICE\hyperward-broker` with one throwaway caller that holds the `read` tier and no Hyper-V rights. It needs an elevated shell, creates a service and two local users, and removes them again; it has no dry run. Besides `list_vms` and a refused `vm_power`, that caller makes the three requests that report on the broker itself. All three only read, and the script prints each reply on one line, `<account> | ok: <json>`, for comparison by eye:
+
+| Request | What the reply should show |
+|---|---|
+| `whoami` | `caller` is `hw-listed`, `server` the service account, `tiers` `["read"]`, `vms` null, `matched` 1; `paths`, `export_paths`, `copy_paths` and `approval_ops` empty |
+| `capabilities` | `protocol_version` and one entry in `ops` for each operation in `OpCatalog.All`, each with `op`, `tier`, `names_vm` and `status` |
+| `audit_tail` (made last) | `enabled` true, `corrupt_lines` 0, `next_before` null. Newest first: `vm_power` with `phase` `outcome` and `outcome` `PolicyDenied`, `vm_power` with `phase` `started`, then the outcomes (`Ok`) of `list_vms`, `capabilities` and `whoami`. No `broker_start` record and no `caller` or `sid` field |
+
+The `vm_power` request takes the first VM's id, so on a host with no VM it fails in the client and leaves no record. The audit file is `hyperward-broker-audit.jsonl` beside the config, and the cleanup deletes it with the directory, so what the script prints is the evidence to keep. A `whoami`, `capabilities` or `audit_tail` run recorded this way is what `OpCatalog`'s `written` for those three waits on.
+
+The script also sets the access list of `C:\ProgramData\hyperward-verify` itself. A new folder there lets `BUILTIN\Users` add files, and the broker refuses to start on such a config directory.
+
+**Not run on a host with these steps.** On 2026-12-14, at this commit, the script's `--client` lines for `hw-listed` were run unelevated against `hyperward-broker.exe --fake --test-hooks`, with the current account as both service and caller: the replies matched the table (apart from the two account names), and a config directory with the `ProgramData` rule for Users was refused at start while the script's access list was accepted. The service, the throwaway users, the access list on `ProgramData` and Hyper-V were not exercised.
+
 ## Approval through the broker
 
 Approval (R10) has been tested only against the in-memory backend and over real pipes on one account. To check it on a host: start the broker as the service account with a caller entry whose `approval` is `["destructive"]` for an account that is not an administrator; from that account make a `delete_vm` call on a scratch VM and confirm it fails with `APPROVAL_REQUIRED` (code 11) and the VM is still there; from that account try to open `\\.\pipe\hyperward-broker-admin` and confirm `ACCESS_DENIED`; from an **elevated** administrator prompt run `hyperward-broker --pending`, then `--approve <id>`; repeat the identical call as the caller and confirm the VM is deleted exactly once; confirm the audit file has `requested`, `approved` and `consumed` records naming the administrator's name and SID. Record whether a non-elevated administrator is refused by the pipe (expected: yes, Administrators is deny-only in a filtered token). None of this has been run on a real host.
