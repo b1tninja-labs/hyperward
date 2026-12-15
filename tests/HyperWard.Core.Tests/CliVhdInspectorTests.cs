@@ -556,6 +556,19 @@ public sealed class CliVhdInspectorTests : IDisposable
         return sids;
     }
 
+    // An elevated process (a CI runner) creates files owned by Administrators, not by its user, so say who the owner is.
+    private static void OwnedBySelf(string file)
+    {
+        var info = new FileInfo(file);
+        var security = info.GetAccessControl();
+        // Writing the owner needs its own right, so only do it when the owner is someone else.
+        if (!Self.Equals(security.GetOwner(typeof(SecurityIdentifier))))
+        {
+            security.SetOwner(Self);
+            info.SetAccessControl(security);
+        }
+    }
+
     [Fact]
     public void AnUntrustedOwnerIsRefused()
     {
@@ -563,7 +576,8 @@ public sealed class CliVhdInspectorTests : IDisposable
         Directory.CreateDirectory(dir);
         var exe = Path.Combine(dir, "cli.exe");
         File.Copy(Stub, exe);
-        // Self owns these files; leaving Self off the trusted list is the same as an owner that is not trusted.
+        OwnedBySelf(exe);
+        // Leaving Self off the trusted list is the same as an owner that is not trusted.
         Assert.Contains("owned by", CliVhdInspector.UntrustedLocation(exe, TrustedWithoutSelf()));
     }
 

@@ -71,6 +71,24 @@ public sealed class SweepGuestAuditTests : IDisposable
         Assert.Equal(64 * 1024, BrokerServer.MaxRequestChars);
     }
 
+    // These are real processes: a slow machine can have 64 of them still running, which is the other limit.
+    private static void StartWhenThereIsRoom(GuestSessionTable table, long session, string[] command)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                table.Start("owner", GuestExec, session, command, null, null);
+                return;
+            }
+            catch (HyperWardException ex) when (ex.Message.Contains("run in one guest session") && waited.Elapsed < TimeSpan.FromMinutes(1))
+            {
+                Thread.Sleep(20);
+            }
+        }
+    }
+
     [Fact]
     public void ASessionTracksTwoHundredAndFiftySixProcessesNeverReadAndRefusesTheNext()
     {
@@ -78,7 +96,7 @@ public sealed class SweepGuestAuditTests : IDisposable
         var session = table.Open("owner", GuestExec, Vm, TimeSpan.FromSeconds(5));
         var exit = new[] { "cmd.exe", "/c", "exit" };
         Parallel.For(0, GuestSessionTable.MaxTrackedChannelsPerSession, new ParallelOptions { MaxDegreeOfParallelism = 16 }, _ =>
-            table.Start("owner", GuestExec, session, exit, null, null));
+            StartWhenThereIsRoom(table, session, exit));
         var ex = Assert.Throws<HyperWardException>(() => table.Start("owner", GuestExec, session, exit, null, null));
         Assert.Equal(ErrorCode.InvalidState, ex.Code);
         Assert.Contains("256 processes whose results were never read", ex.Message);
