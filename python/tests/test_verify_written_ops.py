@@ -58,6 +58,21 @@ def test_the_harness_covers_what_the_task_names() -> None:
     } <= covered
 
 
+def test_the_network_boot_steps_cover_their_operations() -> None:
+    assert [vwo.STEP_BY_ID[i].covers for i in ("X11", "X12")] == [("modify_vm",)] * 2
+    assert "add_vm_nic" in vwo.STEP_BY_ID["X13"].covers
+    assert vwo.STEP_BY_ID["X14"].covers == ()
+    assert all(not vwo.STEP_BY_ID[i].needs for i in ("X11", "X12", "X13", "X14"))
+
+
+def test_a_boot_order_request_keeps_the_unnamed_devices_in_order() -> None:
+    start = ["floppy", "cd", "ide", "pxe"]
+    first = vwo.merged_boot_order(start, ["pxe"])
+    assert first == ["pxe", "floppy", "cd", "ide"]
+    assert vwo.merged_boot_order(first, ["cd", "ide"]) == ["cd", "ide", "pxe", "floppy"]
+    assert [vwo.BOOT_CODES[d] for d in first] == [3, 0, 1, 2]
+
+
 def test_parse_op_statuses_on_a_snippet() -> None:
     text = 'new("a", Tier.Read, false, OpStatus.Written),\nnew("b_c", null, true, OpStatus.Verified) { ExpectState = true },\nnew("d", Tier.Read, false, OpStatus.NotImplemented, "x"),'
     assert vwo.parse_op_statuses(text) == {

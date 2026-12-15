@@ -1,6 +1,7 @@
 """Real-host verification of the OpCatalog operations still marked `written` that scripts/verify-provision.ps1 does not
 reach: internal and external switches, differencing disks, export then import, TPM, the secure boot template, get_thumbnail,
-and the two broker-only behaviours (the `expect_state` precondition and the `subscribe` event stream).
+the two broker-only behaviours (the `expect_state` precondition and the `subscribe` event stream), and the network-boot
+settings: the generation 1 boot order, the generation 2 network boot protocol and the legacy adapter.
 
 Started by scripts/verify-written-ops.ps1, which does the safety work (rights check, scratch directory, cleanup by prefix);
 do not run it by hand against a real host. `--dry-run` needs nothing: it lists the steps and prints what would be reported.
@@ -116,6 +117,30 @@ STEPS: tuple[Step, ...] = (
         "DVD drives",
         ("list_vm_dvd_drives", "add_vm_dvd_drive", "insert_vm_dvd", "eject_vm_dvd", "remove_vm_dvd_drive"),
         plan="add a DVD drive to a scratch VM; insert an ISO; eject it; remove the drive; list shows the drive before and not after",
+    ),
+    Step(
+        "X11",
+        "generation 1 boot order",
+        ("modify_vm",),
+        plan="on an Off generation 1 scratch VM put pxe first, then cd and ide; the WMI BootOrder array and Get-VMBios agree with each read-back; a network boot protocol is refused and changes nothing",
+    ),
+    Step(
+        "X12",
+        "generation 2 network boot protocol",
+        ("modify_vm",),
+        plan="on an Off generation 2 scratch VM set ipv6, then ipv4; the WMI NetworkBootPreferredProtocol and Get-VMFirmware agree with each read-back; a boot order is NOT_IMPLEMENTED and changes nothing",
+    ),
+    Step(
+        "X13",
+        "legacy adapter",
+        ("add_vm_nic", "list_vm_nics", "remove_vm_nic"),
+        plan="record the ResourceSubType of a legacy adapter made by Add-VMNetworkAdapter on a generation 1 scratch VM and remove it; add one through hyperward on a private switch; Get-VMNetworkAdapter says IsLegacy on that switch; remove it; a generation 2 VM refuses one",
+    ),
+    Step(
+        "X14",
+        "generation 2 boot sources (capture)",
+        (),
+        plan="give an Off generation 2 scratch VM a disk, a DVD drive and an adapter; record BootSourceOrder, each entry's firmware device path and the device Get-VMFirmware maps it to; nothing is reordered",
     ),
 )
 STEP_BY_ID = {s.id: s for s in STEPS}
@@ -240,6 +265,27 @@ def render_flip_report(flip: dict[str, dict[str, Any]]) -> list[str]:
         elif e["verdict"] == "hold":
             lines.append(f"  held back: {op} ({e['reason']})")
     return lines
+
+
+# Msvm_VirtualSystemSettingData.BootOrder codes by hyperward's device word, and Get-VMBios's name for the same device. SCSI
+# (code 4) has no Get-VMBios name, and X11 never names it.
+BOOT_CODES: dict[str, int] = {"floppy": 0, "cd": 1, "ide": 2, "pxe": 3, "scsi": 4}
+BIOS_NAMES: dict[str, str] = {
+    "floppy": "Floppy",
+    "cd": "CD",
+    "ide": "IDE",
+    "pxe": "LegacyNetworkAdapter",
+}
+# NetworkBootPreferredProtocol by word: the WMI value and Get-VMFirmware's name.
+NETWORK_PROTOCOLS: dict[str, tuple[int, str]] = {
+    "ipv4": (4096, "IPv4"),
+    "ipv6": (4097, "IPv6"),
+}
+
+
+def merged_boot_order(current: list[str], requested: list[str]) -> list[str]:
+    """The named devices first, then the others in their current order."""
+    return requested + [d for d in current if d not in requested]
 
 
 def png_info(data: bytes) -> tuple[int, int] | None:
@@ -903,6 +949,210 @@ class Run:
                 except Exception:
                     pass
 
+    # --- boot settings and the legacy adapter -------------------------------------------------
+    def firmware_settings(self, vm_id: str) -> dict[str, Any]:
+        """The boot properties of the realized setting data, read without hyperward."""
+        vp = self.vp
+        return vp.ps_json(
+            "& { $s = Get-CimInstance -Namespace root\\virtualization\\v2 -ClassName Msvm_VirtualSystemSettingData"
+            f" | Where-Object {{ $_.VirtualSystemIdentifier -eq {vp.q(self.own_vm(vm_id))} -and $_.VirtualSystemType -eq 'Microsoft:Hyper-V:System:Realized' }};"
+            " if (-not $s) { throw 'no realized setting data for the VM' };"
+            " [pscustomobject]@{ BootOrder=@($s.BootOrder | Where-Object { $null -ne $_ } | ForEach-Object { [int]$_ });"
+            " NetworkBootPreferredProtocol=$s.NetworkBootPreferredProtocol } }"
+        )
+
+    def legacy_view(self, vm_id: str) -> list[dict[str, Any]]:
+        vp = self.vp
+        return vp.ps_list(
+            f"Get-VM -Id {vp.q(self.own_vm(vm_id))} | Get-VMNetworkAdapter | ForEach-Object {{ [pscustomobject]@{{ Name=$_.Name; IsLegacy=[bool]$_.IsLegacy; SwitchName=$_.SwitchName; MacAddress=$_.MacAddress }} }}"
+        )
+
+    def x11(self) -> Any:
+        vp, hw = self.vp, self.hw
+        vm = self.mk_vm("boot1", generation=1, memory_mb=512, processors=1)
+        vid = str(self.own_vm(vm.id))
+        start = hw.get_vm_settings(vid, lib=self.lib).boot_order
+        if start is None or sorted(start) != sorted(BIOS_NAMES):
+            raise CheckFailed(
+                f"a new generation 1 VM reports boot_order {start!r}, expected floppy, cd, ide and pxe in some order"
+            )
+        current = list(start)
+        raw = self.firmware_settings(vid)
+        if raw["BootOrder"] != [BOOT_CODES[d] for d in current]:
+            raise CheckFailed(
+                f"boot_order reads {current!r}, the WMI BootOrder is {raw['BootOrder']!r}"
+            )
+        changes = []
+        for requested in (["pxe"], ["cd", "ide"]):
+            want = merged_boot_order(current, requested)
+            returned = hw.modify_vm(vid, boot_order=requested, lib=self.lib).boot_order
+            again = hw.get_vm_settings(vid, lib=self.lib).boot_order
+            raw = self.firmware_settings(vid)
+            bios = vp.ps_list(
+                f"(Get-VMBios -VM (Get-VM -Id {vp.q(vid)})).StartupOrder | ForEach-Object {{ $_.ToString() }}"
+            )
+            same = [
+                ("modify_vm", want, list(returned or ())),
+                ("get_vm_settings", want, list(again or ())),
+                ("WMI BootOrder", [BOOT_CODES[d] for d in want], raw["BootOrder"]),
+                ("Get-VMBios StartupOrder", [BIOS_NAMES[d] for d in want], bios),
+                ("state", "Off", self.state_of(vid)),
+            ]
+            bad = [f"{k}: expected {a!r}, got {b!r}" for k, a, b in same if a != b]
+            if bad:
+                raise CheckFailed(f"boot_order {requested!r}: " + "; ".join(bad))
+            changes.append(
+                {"requested": requested, "order": want, "wmi": raw, "bios": bios}
+            )
+            current = want
+        before = self.firmware_settings(vid)
+        refused = self.expect(
+            hw.ErrorCode.INVALID_ARGUMENT,
+            lambda: hw.modify_vm(vid, network_boot_protocol="ipv6", lib=self.lib),
+        )
+        if self.firmware_settings(vid) != before:
+            raise CheckFailed("a refused network_boot_protocol changed the VM")
+        return {"start": list(start), "changes": changes, "protocol_refused": refused}
+
+    def x12(self) -> Any:
+        vp, hw = self.vp, self.hw
+        vm = self.mk_vm("netboot", generation=2, memory_mb=512, processors=1)
+        vid = str(self.own_vm(vm.id))
+        start = {
+            "hyperward": hw.get_vm_settings(vid, lib=self.lib).network_boot_protocol,
+            "wmi": self.firmware_settings(vid),
+        }
+        changes = []
+        # ipv6 first: ipv4 is what a new VM is expected to have, so writing it first could prove nothing.
+        for word in ("ipv6", "ipv4"):
+            code, label = NETWORK_PROTOCOLS[word]
+            returned = hw.modify_vm(vid, network_boot_protocol=word, lib=self.lib)
+            again = hw.get_vm_settings(vid, lib=self.lib)
+            raw = self.firmware_settings(vid)
+            shown = vp.ps_list(
+                f"(Get-VMFirmware -VM (Get-VM -Id {vp.q(vid)})).PreferredNetworkBootProtocol | ForEach-Object {{ $_.ToString() }}"
+            )
+            same = [
+                ("modify_vm", word, returned.network_boot_protocol),
+                ("get_vm_settings", word, again.network_boot_protocol),
+                (
+                    "WMI NetworkBootPreferredProtocol",
+                    code,
+                    raw["NetworkBootPreferredProtocol"],
+                ),
+                ("Get-VMFirmware", [label], shown),
+                ("state", "Off", self.state_of(vid)),
+            ]
+            bad = [f"{k}: expected {a!r}, got {b!r}" for k, a, b in same if a != b]
+            if bad:
+                raise CheckFailed(f"network_boot_protocol {word}: " + "; ".join(bad))
+            changes.append({"set": word, "wmi": raw, "firmware": shown})
+        before = self.firmware_settings(vid)
+        refused = self.expect(
+            hw.ErrorCode.NOT_IMPLEMENTED,
+            lambda: hw.modify_vm(vid, boot_order=["pxe"], lib=self.lib),
+        )
+        if self.firmware_settings(vid) != before:
+            raise CheckFailed("a refused boot_order changed the VM")
+        return {"start": start, "changes": changes, "boot_order_refused": refused}
+
+    def x13(self) -> Any:
+        vp, hw = self.vp, self.hw
+        switch = self.mk_switch("legacy")
+        self.own_switch(switch.id)
+        vm = self.mk_vm("legacy", generation=1, memory_mb=512, processors=1)
+        vid = str(self.own_vm(vm.id))
+        emulated = "Msvm_EmulatedEthernetPortSettingData"
+        # Hyper-V's own legacy adapter first, so that the run has the real ResourceSubType even if hyperward's add is refused.
+        vp.ps(
+            f"Add-VMNetworkAdapter -VM (Get-VM -Id {vp.q(vid)} -ErrorAction Stop) -Name 'reference' -IsLegacy $true -ErrorAction Stop"
+        )
+        reference = [r["ResourceSubType"] for r in vp.oracle_cim_rasd(vid, emulated)]
+        vp.ps(
+            f"Get-VMNetworkAdapter -VM (Get-VM -Id {vp.q(vid)} -ErrorAction Stop) -Name 'reference' | Remove-VMNetworkAdapter -ErrorAction Stop"
+        )
+        if self.legacy_view(vid):
+            raise CheckFailed("the reference adapter was not removed")
+        try:
+            nic = hw.add_nic(
+                vid,
+                name="legacy",
+                switch=switch,
+                adapter_kind="legacy",
+                lib=self.lib,
+            )
+        except hw.HyperWardError as e:
+            raise CheckFailed(
+                f"add_nic legacy: {e.code.name}: {e.message}; Add-VMNetworkAdapter -IsLegacy made ResourceSubType {reference!r}"
+            ) from e
+        seen = self.legacy_view(vid)
+        rows = vp.oracle_cim_rasd(vid, emulated)
+        listed = hw.list_nics(vid, lib=self.lib)
+        same = [
+            ("add_nic kind", "legacy", nic.kind),
+            (
+                "list_nics",
+                [("legacy", str(switch.id))],
+                [(n.kind, str(n.switch_id)) for n in listed],
+            ),
+            (
+                "Get-VMNetworkAdapter",
+                [("legacy", True, switch.name)],
+                [(a["Name"], a["IsLegacy"], a["SwitchName"]) for a in seen],
+            ),
+            ("emulated port settings", 1, len(rows)),
+        ]
+        bad = [f"{k}: expected {a!r}, got {b!r}" for k, a, b in same if a != b]
+        if bad:
+            raise CheckFailed(
+                "; ".join(bad) + f"; reference ResourceSubType {reference!r}"
+            )
+        hw.remove_nic(vid, nic, lib=self.lib)
+        connections = vp.oracle_cim_rasd(vid, "Msvm_EthernetPortAllocationSettingData")
+        if self.legacy_view(vid) or vp.oracle_cim_rasd(vid, emulated) or connections:
+            raise CheckFailed(
+                f"after remove_nic an adapter or its connection setting is left: {connections!r}"
+            )
+        second = self.mk_vm("legacy-g2", generation=2, memory_mb=512, processors=1)
+        gid = str(self.own_vm(second.id))
+        refused = self.expect(
+            hw.ErrorCode.INVALID_ARGUMENT,
+            lambda: hw.add_nic(gid, adapter_kind="legacy", lib=self.lib),
+        )
+        if self.legacy_view(gid):
+            raise CheckFailed(
+                "a refused legacy adapter was added to the generation 2 VM"
+            )
+        hw.delete_switch(self.own_switch(switch.id), lib=self.lib)
+        return {
+            "reference_resource_subtype": reference,
+            "hyperward_port_settings": rows,
+            "mac": seen[0]["MacAddress"],
+            "generation_2_refused": refused,
+        }
+
+    def x14(self) -> Any:
+        vp, hw = self.vp, self.hw
+        vm = self.mk_vm("sources", generation=2, memory_mb=512, processors=1)
+        vid = str(self.own_vm(vm.id))
+        hw.attach_disk(vid, self.disk("sources"), create_size_gb=1, lib=self.lib)
+        hw.add_dvd_drive(vid, lib=self.lib)
+        hw.add_nic(vid, name="sources", lib=self.lib)
+        cmdlet = vp.ps_list(
+            f"(Get-VMFirmware -VM (Get-VM -Id {vp.q(vid)})).BootOrder | ForEach-Object {{ [pscustomobject]@{{ BootType=[string]$_.BootType; FirmwarePath=$_.FirmwarePath; Device=$(if ($_.Device) {{ $_.Device.GetType().Name }}); Description=$_.Description }} }}"
+        )
+        wmi = vp.ps_list(
+            "$s = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_VirtualSystemSettingData"
+            f" | Where-Object {{ $_.VirtualSystemIdentifier -eq {vp.q(vid)} -and $_.VirtualSystemType -eq 'Microsoft:Hyper-V:System:Realized' }};"
+            " $s.BootSourceOrder | ForEach-Object { $e = [wmi]$_; [pscustomobject]@{ Path=[string]$_; BootSourceType=$e.BootSourceType;"
+            " BootSourceDescription=$e.BootSourceDescription; FirmwareDevicePath=$e.FirmwareDevicePath; OtherLocation=$e.OtherLocation } }"
+        )
+        if not cmdlet or not wmi:
+            raise CheckFailed(
+                f"no boot sources were read: Get-VMFirmware {cmdlet!r}, BootSourceOrder {wmi!r}"
+            )
+        return {"get_vmfirmware": cmdlet, "boot_source_order": wmi}
+
     def run(self) -> None:
         for s, fn in zip(
             STEPS,
@@ -917,6 +1167,10 @@ class Run:
                 self.x08,
                 self.x09,
                 self.x10,
+                self.x11,
+                self.x12,
+                self.x13,
+                self.x14,
             ),
             strict=True,
         ):

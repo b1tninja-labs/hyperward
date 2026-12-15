@@ -2,7 +2,9 @@
 .SYNOPSIS
   Real-host verification of the OpCatalog operations marked `written` that verify-provision.ps1 does not reach:
   internal and external switches, differencing disks, export then import, TPM, the secure boot template,
-  get_thumbnail, and (through the broker only) the expect_state precondition and the subscribe event stream.
+  get_thumbnail, (through the broker only) the expect_state precondition and the subscribe event stream, and the
+  network-boot settings: generation 1 boot order, generation 2 network boot protocol and the legacy adapter (steps
+  X11 to X13; X14 only records a generation 2 VM's boot sources).
 
 .DESCRIPTION
   Run from an elevated PowerShell, or as a member of Hyper-V Administrators. Every object it creates is named

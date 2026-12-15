@@ -118,7 +118,7 @@ Not covered, and why:
 
 ## The rest of the `written` operations: `verify-written-ops.ps1`
 
-`verify-provision.ps1` does not reach every operation `OpCatalog.cs` still marks `written`. `scripts\verify-written-ops.ps1` does the others, as nine steps. Same rules as above: scratch objects only, cleanup in a `finally`. Run `verify-provision.ps1` first (or the same day): several flips below also need its steps.
+`verify-provision.ps1` does not reach every operation `OpCatalog.cs` still marks `written`. `scripts\verify-written-ops.ps1` does the others, and the network-boot settings, as the steps below (X01 to X14). Same rules as above: scratch objects only, cleanup in a `finally`. Run `verify-provision.ps1` first (or the same day): several flips below also need its steps.
 
 | Step | What it does | Covers (OpCatalog ops) | Needs |
 |---|---|---|---|
@@ -131,12 +131,17 @@ Not covered, and why:
 | X07 | start a scratch VM (no OS) for a moment, `get_thumbnail` returns a PNG of the size reported, turn it off | `get_thumbnail` | |
 | X08 | `expect_state` mismatch on `vm_power` and `modify_vm` is `INVALID_STATE` and changes nothing; a correct one succeeds | none (a field on already `verified` and `written` ops; the result is recorded) | `-BrokerPipe` |
 | X09 | `subscribe`, then start and turn off a scratch VM on another connection: the `Running` and `Off` events arrive | `subscribe` | `-BrokerPipe` |
+| X10 | add a DVD drive, insert an ISO, eject it, remove the drive | `list_vm_dvd_drives`, `add_vm_dvd_drive`, `insert_vm_dvd`, `eject_vm_dvd`, `remove_vm_dvd_drive` | |
+| X11 | generation 1 `boot_order`: `pxe` first, then `cd` and `ide`, each read back through hyperward, the WMI `BootOrder` array and `Get-VMBios`; `network_boot_protocol` is refused | `modify_vm` | |
+| X12 | generation 2 `network_boot_protocol`: `ipv6`, then `ipv4`, each read back through hyperward, the WMI `NetworkBootPreferredProtocol` and `Get-VMFirmware`; `boot_order` is `NOT_IMPLEMENTED` | `modify_vm` | |
+| X13 | legacy adapter on generation 1, connected to a private switch, read back through `Get-VMNetworkAdapter`, then removed; generation 2 refuses one | `add_vm_nic`, `list_vm_nics`, `remove_vm_nic` | |
+| X14 | capture only: a generation 2 VM's `BootSourceOrder` entries and the device `Get-VMFirmware` maps each to; nothing is reordered | none | |
 
 ```powershell
 # elevated PowerShell, repository root. What would it do? (no rights needed, creates nothing)
 .\scripts\verify-written-ops.ps1 -WhatIf
 
-# the DLL steps (X01, X03 to X05, X07); X02, X06, X08, X09 report SKIP with the reason
+# the DLL steps (X01, X03, X04, X07, X10 to X14); X02, X05, X06, X08, X09 report SKIP with the reason
 .\scripts\verify-written-ops.ps1
 
 # everything the broker can do as well
@@ -156,7 +161,27 @@ Safety, beyond the shared rules:
 
 Results: a JSON file (`-ResultsPath`, default `%TEMP%\hyperward-verify-written-ops-<timestamp>.json`) with `steps` (`id`, `title`, `covers`, `status` PASS, FAIL or SKIP, `error` with `code` and `message`, `detail`, `seconds`), `counts`, `flip` (per operation: `flip`, `partial`, `blocked`, `not_yet` or `hold`, with each covering step's status and any `also_needs`), `flip_ready`, and, after cleanup, `cleanup`. The last line the runner prints is one machine-readable `SUMMARY {...}` line (counts, status by step, `flip_ready`). Exit codes: 0 no FAIL, 1 a FAIL, 2 refused, 3 fatal, 4 cleanup left something. A SKIP never fails the run, and a SKIP is never evidence.
 
-**What may then be flipped.** The run prints "OpCatalog statuses that may now be flipped from written to verified". An operation is listed only if every step that covers it is PASS and the cleanup was clean (a dirty cleanup holds every flip back). The sets: `get_thumbnail` needs X07; `subscribe` X09; `import_vm` X04; `export_vm` X04 plus `verify-provision.ps1` step 5; `create_vswitch` X01 and X02 (so not without an external run), plus its private case from `verify-provision.ps1`; `modify_vm` X05 and X06, plus `verify-provision.ps1` step 4; `create_vhd`, `attach_vm_disk`, `detach_vm_disk`, `list_vm_disks`, `list_vswitches`, `delete_vswitch` as the table says, each also needing the matching `verify-provision.ps1` steps, which the report names. `expect_state` is a field on operations, not a status: X08's result is recorded in the results file and in `docs/gui-design.md`'s account of the precondition when you update it, and flips nothing. To flip, change the status in `src/HyperWard.Core/OpCatalog.cs` (and nowhere else: the tests compare it with `docs/mcp.md`), then fix the docs that say "written, not run".
+**What may then be flipped.** The run prints "OpCatalog statuses that may now be flipped from written to verified". An operation is listed only if every step that covers it is PASS and the cleanup was clean (a dirty cleanup holds every flip back). The sets: `get_thumbnail` needs X07; `subscribe` X09; `import_vm` X04; `export_vm` X04 plus `verify-provision.ps1` step 5; `create_vswitch` X01 and X02 (so not without an external run), plus its private case from `verify-provision.ps1`; `modify_vm` X05, X06, X11 and X12, plus `verify-provision.ps1` step 4; `create_vhd`, `attach_vm_disk`, `detach_vm_disk`, `list_vm_disks`, `list_vswitches`, `delete_vswitch` as the table says, each also needing the matching `verify-provision.ps1` steps, which the report names. `expect_state` is a field on operations, not a status: X08's result is recorded in the results file and in `docs/gui-design.md`'s account of the precondition when you update it, and flips nothing. To flip, change the status in `src/HyperWard.Core/OpCatalog.cs` (and nowhere else: the tests compare it with `docs/mcp.md`), then fix the docs that say "written, not run".
+
+### Boot settings and the legacy adapter (X11 to X14), not yet run
+
+Added 2026-12-14 for `ROADMAP.md` rows `pxe.boot-order-gen1`, `pxe.network-boot-protocol`, `pxe.legacy-adapter`, `wmi.bootorder-cimxml`, `wmi.legacy-subtype` and `d25.boot-first-run`. **None of these steps has run against Hyper-V.** From an elevated PowerShell in the repository root:
+
+```powershell
+.\scripts\publish-native.ps1                 # the DLL must be current
+.\scripts\verify-written-ops.ps1 -WhatIf     # lists the steps, creates nothing
+.\scripts\verify-written-ops.ps1             # leave HYPERWARD_VERIFY_TPM unset
+```
+
+There is no way to run these steps alone: the last command also runs the other DLL steps (X01 makes and deletes an internal switch, which adds a host adapter for that moment). No external switch is made. X11 to X14 start no VM; every VM they change is one the run made and is Off.
+
+| Result | What it settles |
+|---|---|
+| X11 and X12 PASS | Hyper-V accepts the hand-written CIM-XML for `BootOrder` and for `NetworkBootPreferredProtocol` through `ModifySystemSettings` (`wmi.bootorder-cimxml`). A rejection is a FAIL with Hyper-V's message. |
+| X13 PASS | the `ResourceSubType` hyperward sends for a legacy adapter is accepted (`wmi.legacy-subtype`). On a rejection the message also gives the string of the adapter `Add-VMNetworkAdapter -IsLegacy` made on the same VM; on a PASS both are in `detail` (`reference_resource_subtype`, `hyperward_port_settings`). |
+| X14 PASS | only that the capture was read. `detail` pairs each `BootSourceOrder` entry's `FirmwareDevicePath` with the device `Get-VMFirmware` names, the evidence `wmi.bootsourceorder` lacks. Writing a generation 2 order stays unimplemented and unverified. |
+
+PXE booting itself is not tried (`pxe.lab-integration`).
 
 ## Through the broker
 
@@ -324,5 +349,5 @@ Not checked: a Linux guest, the broker path, a large file, and a VM that is off.
 
 - `verify-provision.ps1` parses (`[System.Management.Automation.Language.Parser]::ParseFile`), and run on an account without Hyper-V rights it stops at the first check with the `Get-VM` error and creates nothing.
 - `scripts/verify_provision.py` and `python/tests/test_real_provision.py` pass `ruff check`; the Python tests are collected (9) and skipped without `HYPERWARD_REAL_HYPERV`. The runner refuses without `HYPERWARD_REAL_HYPERV=1`, with `HYPERWARD_BACKEND` or `HYPERWARD_TEST_HOOKS` set, and without a scratch directory carrying the marker.
-- `verify-written-ops.ps1`, `verify-written-ops-lib.ps1` and `test-verify-written-ops-lib.ps1` parse under Windows PowerShell 5.1 (PowerShell 7 was not available on the machine that wrote them; they use only constructs common to both), `-WhatIf` and `-DryRun` run to the end and create nothing, a real run on an account without rights stops at the `Get-VM` error, and the lib's 24 checks pass (`powershell -NoProfile -File scripts\\test-verify-written-ops-lib.ps1`; run it under `pwsh` too). `python/tests/test_verify_written_ops.py` (21 tests) covers the pure helpers: ownership by prefix, the flip classification, PNG and event parsing, the policy environment, the dry run. The nine steps themselves have not run against Hyper-V.
+- `verify-written-ops.ps1`, `verify-written-ops-lib.ps1` and `test-verify-written-ops-lib.ps1` parse under Windows PowerShell 5.1 (PowerShell 7 was not available on the machine that wrote them; they use only constructs common to both), `-WhatIf` and `-DryRun` run to the end and create nothing, a real run on an account without rights stops at the `Get-VM` error, and the lib's 24 checks pass (`powershell -NoProfile -File scripts\\test-verify-written-ops-lib.ps1`; run it under `pwsh` too). `python/tests/test_verify_written_ops.py` (23 tests on 2026-12-14) covers the pure helpers: ownership by prefix, the flip classification, PNG and event parsing, the policy environment, the dry run. The steps had not run against Hyper-V when this was written (nine of them then); the results sections above record what has run since. X11 to X14, added 2026-12-14, have not run: they were checked with a throwaway in-memory stand-in for hyperward and the PowerShell reads, and the PowerShell snippets that stand-in collected were parsed, not executed.
 - **Not checked:** that any PowerShell oracle command, the Python calls or the cleanup work against Hyper-V. Expect the first real run to turn up harness mistakes (PowerShell property names, quoting) as `HARNESS` failures; those are fixes to the harness, not findings about hyperward.
