@@ -103,3 +103,36 @@ def test_an_unknown_value_stops_the_server() -> None:
     assert out == []
     with pytest.raises(AssertionError, match="HYPERWARD_MCP_CONFIRM"):
         run_server_case("pass", HYPERWARD_BACKEND="fake", HYPERWARD_MCP_CONFIRM="yes")
+
+
+def test_an_answer_does_not_carry_over_to_another_vm_that_took_the_name() -> None:
+    out = run_server_case(
+        """
+        import dataclasses, uuid
+        from hyperward import load
+        from mcp.types import ElicitResult
+
+        lib = load()
+        real, moved, asked = lib.list_vms, [], []
+        other = uuid.UUID(int=2)
+
+        def list_vms():
+            return [dataclasses.replace(v, id=other) for v in real()] if moved else real()
+
+        lib.list_vms = list_vms
+
+        async def on_elicit(context, params):
+            asked.append(params.message)
+            moved.append(True)  # while the person reads, the name comes to mean another VM
+            return ElicitResult(action="accept", content={"confirm": True})
+
+        async with Client(build_server(lib), elicitation_callback=on_elicit) as asking:
+            await call(asking, "vm_power", {"vm": "fake-vm", "action": "reset"})
+        print(len(asked))
+        print(str(other) in asked[-1])
+        """,
+        HYPERWARD_BACKEND="fake",
+        HYPERWARD_POLICY="read,operate",
+        HYPERWARD_MCP_CONFIRM="destructive",
+    )
+    assert out == ["2", "True"]

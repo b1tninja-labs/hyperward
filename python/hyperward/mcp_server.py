@@ -676,8 +676,9 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
     reads: dict[str, Callable[..., Any]] = {}
 
     async def question(name: str, arguments: Any) -> str:
-        """What the person is asked. Names and paths are outside text, so each is cleaned; a VM given by id is also
-        named, so the person can tell which one it is."""
+        """What the person is asked. Names and paths are outside text, so each is cleaned. The VM is given by name and
+        id: the person can tell which one it is, and an answer about one VM does not carry over if the name has come to
+        mean another by the time the call is repeated with it (the SDK asks again when the question's text changes)."""
         parts = [
             f"{key}={_s(str(getattr(value, 'value', value)))!r}"
             for key, value in arguments.items()
@@ -686,20 +687,20 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
         vm = arguments.get("vm")
         if vm is not None:
 
-            def name_of() -> str | None:
+            def look_up() -> tuple[uuid.UUID, str] | None:
                 try:
                     wanted = resolve_vm(vm, lib)
                     return next(
-                        (v.name for v in lib.list_vms() if v.id == wanted), None
+                        ((v.id, v.name) for v in lib.list_vms() if v.id == wanted), None
                     )
                 except HyperWardError:
                     return (
                         None  # no read tier, or no such VM: the call itself will say so
                     )
 
-            found = await _blocking(name_of)
+            found = await _blocking(look_up)
             if found is not None:
-                parts.append(f"(the VM named {_s(found)!r})")
+                parts.append(f"(the VM named {_s(found[1])!r}, id {found[0]})")
         return f"An agent wants to run {name} with {' '.join(parts)}. Allow it?"
 
     server = MCPServer(
