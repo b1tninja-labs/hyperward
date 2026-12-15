@@ -121,6 +121,22 @@ public sealed class BrokerConfigGuardTests : IDisposable
     }
 
     [Fact]
+    public void AnOwnerRightsEntryAddsNoWriterWhileTheOwnerIsTrusted()
+    {
+        var path = Config(Json(Me.Value));
+        var ownerRights = new SecurityIdentifier("S-1-3-4");
+        Grant(Path.GetDirectoryName(path)!, ownerRights, FileSystemRights.Write);
+        Grant(path, ownerRights, FileSystemRights.Write);
+
+        Assert.Single(Loader().Load(path).Sids);
+
+        // It lends its rights to the owner and no one else, so an owner that is not trusted is still the finding.
+        var other = new ConfigLoader(_warnings.Add, skipAclCheck: false, trusted: [new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null)]);
+        var ex = Assert.Throws<HyperWardException>(() => other.Load(path));
+        Assert.Contains("owner is", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheTestOnlyArgumentSkipsTheCheck()
     {
         var path = Config(Json(Me.Value));
