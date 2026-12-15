@@ -163,9 +163,9 @@ Results: a JSON file (`-ResultsPath`, default `%TEMP%\hyperward-verify-written-o
 
 **What may then be flipped.** The run prints "OpCatalog statuses that may now be flipped from written to verified". An operation is listed only if every step that covers it is PASS and the cleanup was clean (a dirty cleanup holds every flip back). The sets: `get_thumbnail` needs X07; `subscribe` X09; `import_vm` X04; `export_vm` X04 plus `verify-provision.ps1` step 5; `create_vswitch` X01 and X02 (so not without an external run), plus its private case from `verify-provision.ps1`; `modify_vm` X05, X06, X11 and X12, plus `verify-provision.ps1` step 4; `create_vhd`, `attach_vm_disk`, `detach_vm_disk`, `list_vm_disks`, `list_vswitches`, `delete_vswitch` as the table says, each also needing the matching `verify-provision.ps1` steps, which the report names. `expect_state` is a field on operations, not a status: X08's result is recorded in the results file and in `docs/gui-design.md`'s account of the precondition when you update it, and flips nothing. To flip, change the status in `src/HyperWard.Core/OpCatalog.cs` (and nowhere else: the tests compare it with `docs/mcp.md`), then fix the docs that say "written, not run".
 
-### Boot settings and the legacy adapter (X11 to X14), not yet run
+### Boot settings and the legacy adapter (X11 to X14), run once on 2026-12-14
 
-Added 2026-12-14 for `ROADMAP.md` rows `pxe.boot-order-gen1`, `pxe.network-boot-protocol`, `pxe.legacy-adapter`, `wmi.bootorder-cimxml`, `wmi.legacy-subtype` and `d25.boot-first-run`. **None of these steps has run against Hyper-V.** From an elevated PowerShell in the repository root:
+Added 2026-12-14 for `ROADMAP.md` rows `pxe.boot-order-gen1`, `pxe.network-boot-protocol`, `pxe.legacy-adapter`, `wmi.bootorder-cimxml`, `wmi.legacy-subtype` and `d25.boot-first-run`. **Ran on the development host 2026-12-14 (see "Result" below).** From an elevated PowerShell in the repository root:
 
 ```powershell
 .\scripts\publish-native.ps1                 # the DLL must be current
@@ -174,6 +174,8 @@ Added 2026-12-14 for `ROADMAP.md` rows `pxe.boot-order-gen1`, `pxe.network-boot-
 ```
 
 There is no way to run these steps alone: the last command also runs the other DLL steps (X01 makes and deletes an internal switch, which adds a host adapter for that moment). No external switch is made. X11 to X14 start no VM; every VM they change is one the run made and is Off.
+
+**Result, 2026-12-14, not elevated (the account is a Hyper-V administrator), `HYPERWARD_VERIFY_TPM` unset, DLL mode.** Run `8d31a730`: X01, X03, X04, X07, X10, X11, X12 and X14 PASS; X02, X05, X06, X08, X09 SKIP; **X13 FAIL**. hyperward sent `Microsoft Emulated Ethernet Port` as the legacy adapter's `ResourceSubType` and Hyper-V refused it (code 32768, `0x80004005`); `Add-VMNetworkAdapter -IsLegacy` on the same VM made an adapter whose subtype is `Microsoft:Hyper-V:Emulated Ethernet Port`. The string in `WmiBackend.Network.cs` was changed to that form and the step re-run as run `4cd46f9c`: **X13 PASS**, X11, X12, X14 PASS again. In that second run X03 failed once with `Get-VHD ... Getting the mounted storage instance ... failed` from the PowerShell oracle (it had passed in the first run; `Get-VM` also failed for a short time after the first run and worked again later); the cause was not found and X03 is not counted as re-verified. Both runs ended with no VM, switch or folder carrying the run prefix. No statuses in `OpCatalog.cs` were flipped. Not run: X02, X05, X06 and the broker steps.
 
 | Result | What it settles |
 |---|---|

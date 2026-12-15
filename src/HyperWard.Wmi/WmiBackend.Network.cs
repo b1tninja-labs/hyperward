@@ -195,7 +195,9 @@ public sealed partial class WmiBackend
     // the synthetic adapter (an older copy of that page was reported to carry "Microsoft Synthetic Ethernet Port"). So this value is the
     // class page's own, and may be a stale string: if Hyper-V rejects it, the add fails with a BackendFailure and changes nothing, and
     // the first run on a host settles it (docs/wmi-desk-verification.md, add_vm_nic legacy rows).
-    private const string EmulatedPortSubType = "Microsoft Emulated Ethernet Port";
+    // Settled on a real host 2026-12-14 (verify-written-ops X13, run 8d31a730): hyperward sent "Microsoft Emulated Ethernet Port" and Hyper-V
+    // refused it (code 32768, 0x80004005); Add-VMNetworkAdapter -IsLegacy made an adapter whose ResourceSubType is the string below.
+    private const string EmulatedPortSubType = "Microsoft:Hyper-V:Emulated Ethernet Port";
     private const string ConnectionSubType = "Microsoft:Hyper-V:Ethernet Connection";
 
     // Msvm_ResourceAllocationSettingData.ResourceType: 10 Ethernet Adapter, 33 Ethernet connection.
