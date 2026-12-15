@@ -262,10 +262,30 @@ public sealed partial class WmiBackend
     /// The settings of a class that belong to the VM's realized system setting, reached by association (Microsoft's samples
     /// do this with GetRelated on the Msvm_VirtualSystemSettingData).
     /// </summary>
-    private static List<CimInstance> RelatedSettings(MiSession session, Guid vmId, string resultClass) =>
-        [.. session.QueryInstances(
-            Ns,
-            $"ASSOCIATORS OF {{Msvm_VirtualSystemSettingData.InstanceID=\"Microsoft:{vmId:D}\"}} WHERE ResultClass = {resultClass}")];
+    private static List<CimInstance> RelatedSettings(MiSession session, Guid vmId, string resultClass)
+    {
+        try
+        {
+            return
+            [.. session.QueryInstances(
+                Ns,
+                $"ASSOCIATORS OF {{Msvm_VirtualSystemSettingData.InstanceID=\"Microsoft:{vmId:D}\"}} WHERE ResultClass = {resultClass}")];
+        }
+        catch (MiException) when (!HasRealizedSettings(session, vmId))
+        {
+            // Real host 2026-12-15: Saved VMs left by earlier runs (hw-guest, hw-tpmprobe) have a Msvm_ComputerSystem but no realized
+            // Msvm_VirtualSystemSettingData, and the provider answers the association query with "Generic failure" (MI_Result 1).
+            // Say what is wrong instead of reporting an opaque query failure; an empty list would claim the VM has no such settings.
+            throw new HyperWardException(
+                ErrorCode.InvalidState,
+                $"VM {vmId:D} has no realized settings (an orphaned or damaged saved VM), so its {resultClass} cannot be read.");
+        }
+    }
+
+    private static bool HasRealizedSettings(MiSession session, Guid vmId) =>
+        // Listed and compared here, as FindRealizedSettings does, rather than filtered by a WHERE on InstanceID.
+        session.QueryInstances(Ns, "SELECT * FROM Msvm_VirtualSystemSettingData")
+            .Any(s => string.Equals(s["InstanceID"] as string, $"Microsoft:{vmId:D}", StringComparison.OrdinalIgnoreCase));
 
     private static HashSet<string> SettingIds(MiSession session, Guid vmId, string resultClass, Func<CimInstance, bool> filter) =>
         RelatedSettings(session, vmId, resultClass)

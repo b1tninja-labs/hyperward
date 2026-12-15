@@ -18,7 +18,7 @@ namespace HyperWard.Wmi;
 /// sent with nativecim's AddReferenceArray (written, not run, like the rest). Switch type comes from the switch's own port
 /// settings (see <see cref="SwitchLogic.TypeOf"/>). A legacy
 /// (emulated) adapter, for a generation 1 VM, is added with Msvm_EmulatedEthernetPortSettingData and connected exactly like a
-/// synthetic one; its ResourceSubType string is unconfirmed (see EmulatedPortSubType).
+/// synthetic one; its ResourceSubType string was settled on a real host (see EmulatedPortSubType).
 /// </summary>
 public sealed partial class WmiBackend
 {
@@ -189,12 +189,12 @@ public sealed partial class WmiBackend
 
     private const string PortSubType = "Microsoft:Hyper-V:Synthetic Ethernet Port";
 
-    // The emulated adapter's ResourceSubType. UNCONFIRMED, and the sources disagree: the Msvm_EmulatedEthernetPortSettingData page (Microsoft
+    // The emulated adapter's ResourceSubType. The documentation sources disagreed, and a real host settled it (last two comment lines): the Msvm_EmulatedEthernetPortSettingData page (Microsoft
     // Learn, read 2026-12-05) gives "Microsoft Emulated Ethernet Port" in its MOF and says the property "is always set to" it, while the
     // Msvm_SyntheticEthernetPortSettingData page, read the same day, uses the "Microsoft:Hyper-V:" form that this file already sends for
     // the synthetic adapter (an older copy of that page was reported to carry "Microsoft Synthetic Ethernet Port"). So this value is the
     // class page's own, and may be a stale string: if Hyper-V rejects it, the add fails with a BackendFailure and changes nothing, and
-    // the first run on a host settles it (docs/wmi-desk-verification.md, add_vm_nic legacy rows).
+    // the first run on a host settled it (docs/wmi-desk-verification.md, add_vm_nic legacy rows).
     // Settled on a real host 2026-12-14 (verify-written-ops X13, run 8d31a730): hyperward sent "Microsoft Emulated Ethernet Port" and Hyper-V
     // refused it (code 32768, 0x80004005); Add-VMNetworkAdapter -IsLegacy made an adapter whose ResourceSubType is the string below.
     private const string EmulatedPortSubType = "Microsoft:Hyper-V:Emulated Ethernet Port";
