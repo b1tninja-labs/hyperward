@@ -568,6 +568,11 @@ On a real host it runs as a Windows service under an account that is in Hyper-V 
 $dir = "C:\ProgramData\hyperward"
 dotnet publish src\HyperWard.Broker -c Release -r win-x64 --self-contained false -o $dir
 # write $dir\broker.json (the shape above, with real SIDs and no placeholders)
+# A new folder under ProgramData lets every user add files, and the broker refuses a config folder like that. Set its ACL:
+. .\scripts\broker-deploy-common.ps1
+$spec = (New-BrokerAclSpec -Kind Audit -ServiceSid (Get-BrokerServiceSid "hyperward-broker")) + @{ Sid = "S-1-5-32-545"; Rights = "ReadAndExecute" }
+Set-BrokerDirectoryAcl -Path $dir -Spec $spec
+Set-StrictMode -Off   # the helper file turns strict mode on
 sc.exe create hyperward-broker binPath= "`"$dir\hyperward-broker.exe`" --config `"$dir\broker.json`" --service" obj= "NT SERVICE\hyperward-broker" start= demand
 net localgroup "Hyper-V Administrators" "NT SERVICE\hyperward-broker" /add
 Start-Service hyperward-broker
