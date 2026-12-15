@@ -4,7 +4,9 @@
 
 .DESCRIPTION
   Needs an elevated shell, once. It:
-    1. publishes the broker to C:\ProgramData\hyperward-verify (not writable by non-admins),
+    1. publishes the broker to C:\ProgramData\hyperward-verify, with its own access list in place of the inherited one
+       (Administrators and SYSTEM full, the service account modify, Users read and execute), because the broker refuses a
+       config directory that other accounts can write,
     2. creates two throwaway local users with random passwords (never printed): "listed", which is
        in the broker config with the read tier, and "unlisted", which is not. Neither holds any
        Hyper-V right,
@@ -24,6 +26,9 @@ $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIde
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Run this from an elevated PowerShell. It creates a service and two local users, then removes them.'
 }
+
+. (Join-Path $PSScriptRoot 'broker-deploy-common.ps1')
+Set-StrictMode -Off  # the library turns strict mode on; this script was not written for it
 
 $repo = Split-Path -Parent $PSScriptRoot
 $dir = 'C:\ProgramData\hyperward-verify'
@@ -59,6 +64,10 @@ function Invoke-As($user, [string[]]$arguments) {
 try {
     Write-Host '== publish'
     if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    # C:\ProgramData lets Users add files to its subdirectories. The service account's SID is known before the service exists.
+    $spec = (New-BrokerAclSpec -Kind Audit -ServiceSid (Get-BrokerServiceSid $svc)) + @{ Sid = 'S-1-5-32-545'; Rights = 'ReadAndExecute' }
+    Set-BrokerDirectoryAcl -Path $dir -Spec $spec
     dotnet publish "$repo\src\HyperWard.Broker" -c Release -r win-x64 --self-contained false -o $dir --nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw 'publish failed' }
 
