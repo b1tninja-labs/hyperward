@@ -80,9 +80,9 @@ jobs:
           dotnet publish src\HyperWard.Broker -c Release -r win-x64 --self-contained false -o artifacts\broker -nologo
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish (broker) failed" }
 
-      - name: Install the Python package and ruff
+      - name: Install the Python package, ruff and mypy
         working-directory: hyperward/python
-        run: python -m pip install -e ".[dev,mcp]" ruff
+        run: python -m pip install -e ".[dev,mcp]"
 
       - name: Ruff
         working-directory: hyperward/python
