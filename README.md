@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hyperward-logo-dark.svg">
+    <img src="assets/hyperward-logo.svg" alt="hyperward" width="300" height="64">
+  </picture>
+</p>
+
 # hyperward
 
 **Version 0.0.1, the first public release. Early and incomplete: read "Proven on a real host, and not" before relying on it.** MIT license (`LICENSE`).

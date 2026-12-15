@@ -10,8 +10,14 @@
     <AssemblyName>hyperward-gui</AssemblyName>
     <RootNamespace>HyperWard.Gui</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\hyperward.ico</ApplicationIcon>
     <Version>0.1.0</Version>
   </PropertyGroup>
+
+  <!-- The icon is made from assets\hyperward-mark.svg by scripts\build-icon.ps1. It is the exe's icon above and each window's here. -->
+  <ItemGroup>
+    <Resource Include="Assets\hyperward.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\HyperWard.Gui.ViewModels\HyperWard.Gui.ViewModels.csproj" />

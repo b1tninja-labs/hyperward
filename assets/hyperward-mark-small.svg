@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-labelledby="t">
+  <title id="t">hyperward</title>
+  <!-- The mark redrawn on a 16 pixel grid for the 16, 20 and 24 pixel icon sizes. -->
+  <path fill="#14958F" d="M8 0.4 C6.2 1.6 4 2.4 1.5 2.5 V8 C1.5 11.8 4 14.4 8 15.7 Z"/>
+  <path fill="#0B6E73" d="M8 0.4 C9.8 1.6 12 2.4 14.5 2.5 V8 C14.5 11.8 12 14.4 8 15.7 Z"/>
+  <path fill="#EAFBF8" fill-rule="evenodd" d="M5 3 H11 A1 1 0 0 1 12 4 V10 A1 1 0 0 1 11 11 H5 A1 1 0 0 1 4 10 V4 A1 1 0 0 1 5 3 Z M5.5 4.5 V9.5 H10.5 V4.5 Z"/>
+  <path fill="#FFC857" d="M7 6 H9 V8 H7 Z"/>
+</svg>
