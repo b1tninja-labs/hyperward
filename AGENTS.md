@@ -28,7 +28,7 @@ Run these from this directory. All must pass before a change is done; the first 
   workspace root (a recursive `ruff format .` there rewrites every sibling project). CI runs `ruff check` and `mypy hyperward`.
 - `scripts\test-linux-agent-wsl.ps1` builds `agent-linux/` in a WSL2 distro and drives it from the host with the real
   `GuestClient` (the five `LinuxAgentE2ETests`, otherwise skipped). `make` targets in `agent-linux/` (`asan`, `fuzz`) run
-  under WSL2 or Linux only. `scripts\test-lab.ps1` runs the 16 lab-probe tests in `tests/lab`.
+  under WSL2 or Linux only. `scripts\test-lab.ps1` runs the tests in `tests/lab` (the lab probe and `rerun_flaky.py`).
 - Six .NET tests skip on purpose: five `LinuxAgentE2ETests` and `JsonFuzzTests.Handle_RefusesAnUnknownMemberOnTheEnvelopeItself`
   (owner decision D9). The Python tests that need `HYPERWARD_REAL_HYPERV=1`, `HYPERWARD_REAL_HYPERV_HOST=1` or
   `HYPERWARD_GUEST_VM` skip too (13 on the last run). Three more .NET tests (`ConsoleLibraryTests`) skip unless `HYPERWARD_GUI_CONSOLE_DLL` names a built `rdpvm_ffi.dll`.
@@ -36,6 +36,10 @@ Run these from this directory. All must pass before a change is done; the first 
   (`GuestReviewTests.AWriteThatCannotFinishMakesTheNextWriterGiveUpWithinTheWriteTimeoutAndCloseTheConnection` is the known one;
   the cause was thread-pool starvation, mitigated in `TestAssemblyInit`). A red full run with one timing test failing is a load
   flake until the test, run alone, fails too. Re-run the class alone before suspecting a regression.
+  `python scripts\rerun_flaky.py` does that: it builds, runs `dotnet test hyperward.slnx`, reruns each failed class alone and
+  lists every failure as `REAL` or `FLAKE`. Exit 0: green, or load flakes only. Exit 1: a failure reproduced, or its rerun did
+  not show it passing. Exit 2: no verdict (build failure, aborted test run, or a failed run that names no test). It also takes a
+  test project, `-c` and `--filter` (first run only). CI does not run it.
 - Tests create directories only under the per-run root `hw-run-<pid>-<id>` that `TestTemp` makes in the temp directory (the
   process temp variables point into it); the run fails loudly if the root cannot be removed. Do not create test files elsewhere.
 - Nothing has ever run in GitHub Actions for this repository (`docs/ci.md` was written, not observed; row `ci.proven`).
@@ -110,7 +114,7 @@ Run these from this directory. All must pass before a change is done; the first 
 | `ext/CimSharp/` | Git submodule: the MI/CIM client over `Mi.dll` (CimSharp; assembly `NativeCim`) |
 | `agent-linux/` | Linux guest agent spike in C (AF_VSOCK), loopback tests run in CI |
 | `python/` | `hyperward` package: ctypes binding, broker client, MCP server; tests in `python/tests` |
-| `tests/` | `HyperWard.Core.Tests` and `HyperWard.Gui.Tests` (xUnit), `HyperWard.VhdStub`, `lab/` (lab-probe pytest) |
+| `tests/` | `HyperWard.Core.Tests` and `HyperWard.Gui.Tests` (xUnit), `HyperWard.VhdStub`, `lab/` (pytest for repository scripts) |
 | `scripts/` | Build, install and verification scripts (PowerShell, plus `verify_*.py`), `lab/rdp_probe.py` |
 | `docs/` | Plan, architecture, policy, threat model, design notes, research, sources |
 | `spikes/` | Phase 0 experiments (`hvagent`, `psdirect`) |
