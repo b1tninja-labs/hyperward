@@ -8,12 +8,12 @@
 2. Sets up the .NET SDK from `global.json`, a pinned Python 3.12, and caches NuGet packages (keyed on the project files) and pip (keyed on `python/pyproject.toml`).
 3. `dotnet restore`, `dotnet build` and `dotnet test` on `hyperward.slnx`, which includes the CimSharp library (`NativeCim`) and its tests from the submodule.
 4. Publishes the NativeAOT DLL (`src/HyperWard.Native`, win-x64) and the broker (`src/HyperWard.Broker`, to `artifacts\broker`).
-5. From `python/`: installs `.[dev,mcp]` and `ruff`, runs `ruff check .` and `mypy hyperward`, then `pytest` with `HYPERWARD_NATIVE_DLL` pointing at the published DLL. The guest and broker tests use the Debug builds from step 3.
+5. From `python/`: installs `.[dev,mcp]` (which holds `ruff` and `mypy`), runs `ruff check .` and `mypy hyperward`, then `pytest` with `HYPERWARD_NATIVE_DLL` pointing at the published DLL. The guest and broker tests use the Debug builds from step 3.
 6. `scripts\verify-wheel.ps1 -Dll <the published DLL>`.
 
 Tests that need a real Hyper-V or a guest running the agent skip, as they do locally.
 
-**mypy** takes its settings from `[tool.mypy]` in `python/pyproject.toml`: the `hyperward` package only (not the tests), as Python 3.12 on `win32`, with mypy's default strictness (no `--strict` and no `check_untyped_defs`). The `dev` extra holds it to 1.x from 1.20. The step was added on 2026-12-13 and **has not run on GitHub**, which cannot run the workflow at present (billing); locally `mypy hyperward` 1.20.2 reported no issues in 15 source files under CPython 3.14.3 (2026-12-13). `ruff` runs with its defaults and no pinned version, since the repository pins none; a new ruff release can add findings.
+**mypy** takes its settings from `[tool.mypy]` in `python/pyproject.toml`: the `hyperward` package only (not the tests), as Python 3.12 on `win32`, with mypy's default strictness (no `--strict` and no `check_untyped_defs`). The `dev` extra holds it to 1.x from 1.20. The step was added on 2026-12-13 and **has not run on GitHub**, which cannot run the workflow at present (billing); locally `mypy hyperward` 1.20.2 reported no issues in 15 source files under CPython 3.14.3 (2026-12-13). `ruff` runs with its defaults and is pinned in the `dev` extra to 0.15.12: the first public run used the newest release (0.17.7) and it reported 59 findings the pinned one does not (2026-12-15). Move the pin on purpose, with the findings fixed in the same change.
 
 ## `agent-linux` (ubuntu-latest)
 
@@ -50,6 +50,6 @@ Unconfirmed or open (nothing here was run):
 - `vsock_loopback` on `ubuntu-latest`: not checked; the job may fail at the modprobe step.
 - Visual Studio C++ tools and `vswhere.exe` at `%ProgramFiles(x86)%\Microsoft Visual Studio\Installer` on `windows-latest`: assumed from the usual image layout, not observed. The PATH addition applies to that one step only, which is all NativeAOT needs.
 - `windows-latest` and `ubuntu-latest` move to new images over time; pin `windows-2025` and `ubuntu-24.04` if a drifting runner is unwanted. The .NET 10 SDK is installed by `setup-dotnet` from `global.json`, so the image's own SDK does not matter.
-- `ruff` is unpinned (see above), and `build` is installed unpinned by `verify-wheel.ps1`.
+- `ruff` is pinned to 0.15.12 (see above), and `build` is installed unpinned by `verify-wheel.ps1`.
 - The NuGet cache key hashes only project files and props, not lock files (none exist), so a floating package version would be served stale from the cache until a project file changes.
 - Pull requests from forks used to fail the `windows` job at the nativecim checkout (forks get no secrets); with the public `ext/CimSharp` submodule that no longer applies, but a fork run has not been observed.
