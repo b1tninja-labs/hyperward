@@ -441,11 +441,25 @@ public sealed class SweepCliVhdTests : IDisposable
         }
     }
 
+    // An elevated process (a CI runner) creates files owned by Administrators, not by its user, so say who the owner is.
+    private static void OwnedBySelf(string file)
+    {
+        var info = new FileInfo(file);
+        var security = info.GetAccessControl();
+        // Writing the owner needs its own right, so only do it when the owner is someone else.
+        if (!Self.Equals(security.GetOwner(typeof(SecurityIdentifier))))
+        {
+            security.SetOwner(Self);
+            info.SetAccessControl(security);
+        }
+    }
+
     [Fact]
     public void AnUntrustedOwnerOfTheDirectoryIsRefusedBecauseAnOwnerCanChangeTheAcl()
     {
         var dir = ProtectedDir();
         var exe = StubIn(dir);
+        OwnedBySelf(exe);
         var result = Screen(exe, Self);
         Assert.NotNull(result);
         Assert.Contains("is owned by " + Self.Value, result);
