@@ -150,7 +150,7 @@ class Options:
 
     @property
     def interface(self) -> str:
-        return f"vEthernet ({self.prefix})"
+        return f"vEthernet ({self.prefix}_Internal)"
 
     def boot_file(self, scenario: Scenario) -> str:
         return self.uefi_file if scenario.uefi_boot else self.bios_file
@@ -540,7 +540,18 @@ def foreign_vms_on_switch(
     for vm in lib.list_vms():
         if str(vm.id) in own_vm_ids:
             continue
-        for nic in hyperward.list_nics(vm.id, lib=lib):
+        try:
+            nics = hyperward.list_nics(vm.id, lib=lib)
+        except HyperWardError:
+            # Real host, 2026-12-15: a Saved VM left by an earlier run (hw-guest, hw-tpmprobe)
+            # makes the adapter query fail with MI_Result 1. A VM that is not running cannot be
+            # sending DHCP on a switch created seconds ago, so it is skipped; any other VM whose
+            # adapters cannot be read counts as attached, because that is not provable.
+            if vm.state in (hyperward.VmState.OFF, hyperward.VmState.SAVED):
+                continue
+            found.append(f"{vm.name} (adapters unreadable)")
+            continue
+        for nic in nics:
             if nic.switch_id is not None and str(nic.switch_id) == str(switch_id):
                 found.append(vm.name)
                 break

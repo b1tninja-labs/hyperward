@@ -36,7 +36,7 @@ Exit codes: 0 finished (negative boot results included), 1 a setup or a scenario
 
 ## What it prints for the operator and never runs
 
-The host address on `vEthernet (<prefix>)` (`New-NetIPAddress`), the firewall rule (`New-NetFirewallRule` by program, because the TFTP data ports are ephemeral), removing it afterwards, the generation 2 boot order (`Set-VMFirmware -FirstBootDevice`), and the pxekit `capture-hyperv.ps1` command per scenario with the VM's name. The commands are from pxekit's runbook and are unverified; start the capture before creating the go file, because the runner starts the VM itself.
+The host address on `vEthernet (<prefix>_Internal)` (the name hyperward gives the host adapter, seen on the real host 2026-12-15) (`New-NetIPAddress`), the firewall rule (`New-NetFirewallRule` by program, because the TFTP data ports are ephemeral), removing it afterwards, the generation 2 boot order (`Set-VMFirmware -FirstBootDevice`), and the pxekit `capture-hyperv.ps1` command per scenario with the VM's name. The commands are from pxekit's runbook and are unverified; start the capture before creating the go file, because the runner starts the VM itself.
 
 ## Gaps: what the lab needs and hyperward does not do
 

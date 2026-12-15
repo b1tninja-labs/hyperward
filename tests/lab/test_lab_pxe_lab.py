@@ -173,7 +173,7 @@ def test_the_dry_run_prints_the_plan_and_the_operator_steps_and_changes_nothing(
         "New-NetFirewallRule",
         "Set-VMFirmware",
         "capture-hyperv.ps1",
-        "vEthernet (pxelab)",
+        "vEthernet (pxelab_Internal)",
         "Remove-NetFirewallRule",
     ):
         assert needle in out
