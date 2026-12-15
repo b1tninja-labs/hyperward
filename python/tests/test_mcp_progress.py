@@ -109,3 +109,31 @@ asyncio.run(main())
         HYPERWARD_BACKEND="fake",
     )
     assert out == ["True", "done", "True"]
+
+
+def test_an_observer_that_raises_cancels_the_job_and_is_not_swallowed(
+    tmp_path: pytest.TempPathFactory,
+) -> None:
+    disk = str(tmp_path / "r.vhdx")
+    out = child(
+        f"""
+from hyperward import load
+from hyperward.storage import create_vhd
+
+def observer(percent):
+    raise KeyboardInterrupt  # Ctrl+C lands here when the main thread is inside the callback
+
+lib = load()
+try:
+    with lib.watching(observer):
+        create_vhd({disk!r}, 1, lib=lib)
+    print("ran on")
+except KeyboardInterrupt:
+    print("interrupted")
+print(create_vhd({disk!r}, 1, lib=lib).path == {disk!r})
+""",
+        HYPERWARD_POLICY_PATHS=str(tmp_path),
+        HYPERWARD_POLICY_LIMITS="disk_gb=8",
+        **POLICY,
+    )
+    assert out == ["interrupted", "True"]

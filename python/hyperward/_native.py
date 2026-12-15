@@ -403,10 +403,18 @@ class NativeLibrary:
     def watching(self, observer: Callable[[int], bool]) -> Iterator[None]:
         """Watches the long jobs (export, import, disk creation, file copy) started on this thread inside the block.
         `observer` gets the job's percentage and returns True to cancel it; the call then raises CANCELLED. A job that
-        Hyper-V reports as not cancellable runs on."""
+        Hyper-V reports as not cancellable runs on. An exception from `observer` (Ctrl+C included) asks to cancel the
+        job and is raised when the block ends."""
+        failed: list[BaseException] = []
 
         def report(percent: int) -> int:
-            return 1 if observer(percent) else 0
+            # Nothing may leave a ctypes callback: it would be printed and dropped, and the DLL would read no answer.
+            if not failed:
+                try:
+                    return 1 if observer(percent) else 0
+                except BaseException as ex:
+                    failed.append(ex)
+            return 1
 
         callback = _JOB_CALLBACK(report)  # kept alive until the watch is removed
         self._lib.hw_job_watch(callback)
@@ -414,6 +422,8 @@ class NativeLibrary:
             yield
         finally:
             self._lib.hw_job_watch(_JOB_CALLBACK())
+            if failed:
+                raise failed[0]
 
     def __init__(self, exports: _Exports) -> None:
         self._lib = exports
