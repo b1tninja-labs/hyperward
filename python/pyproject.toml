@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,6 +7,9 @@ name = "hyperward"
 version = "0.0.1"
 description = "Typed, policy-guarded Hyper-V control (Python binding over the NativeAOT core)"
 readme = "README.md"
+license = "MIT"
+# A copy of the repository's LICENSE: a build cannot reach above this directory. verify-wheel.ps1 compares the two.
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 classifiers = [
     "Operating System :: Microsoft :: Windows",
@@ -32,7 +35,7 @@ path = "hatch_build.py"
 
 [tool.hatch.build.targets.sdist]
 # The DLL belongs to the wheel only: run scripts/publish-native.ps1, then `python -m build --wheel`.
-include = ["hyperward", "tests", "hatch_build.py", "README.md", "pyproject.toml"]
+include = ["hyperward", "tests", "hatch_build.py", "README.md", "LICENSE", "pyproject.toml"]
 exclude = ["hyperward/_bin"]
 
 # The package is Windows only (ctypes.WinDLL, named pipes), so the check is for win32 wherever it runs.

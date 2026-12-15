@@ -39,6 +39,8 @@ def inspect(wheel: pathlib.Path) -> None:
         metadata = Parser().parsestr(zf.read(f"{dist}/METADATA").decode("utf-8"))
         wheel_meta = Parser().parsestr(zf.read(f"{dist}/WHEEL").decode("utf-8"))
         entry_points = zf.read(f"{dist}/entry_points.txt").decode("utf-8")
+        license_name = f"{dist}/licenses/LICENSE"
+        shipped_license = zf.read(license_name) if license_name in names else None
         dll = zf.getinfo("hyperward/_bin/hyperward_native.dll") if "hyperward/_bin/hyperward_native.dll" in names else None
     if wheel_meta["Root-Is-Purelib"] != "false":
         fail("Root-Is-Purelib is not false")
@@ -77,11 +79,14 @@ def inspect(wheel: pathlib.Path) -> None:
     if not any("py.typed" in n for n in names):
         fail("py.typed is missing")
     ok("py.typed included")
-    licenses = [n for n in names if "licen" in n.lower()]
-    if licenses:
-        ok(f"license files: {licenses}")
-    else:
-        print("note: the wheel carries no license file (the repository has none; the classifier says Private :: Do Not Upload)")
+    if metadata["License-Expression"] != "MIT":
+        fail(f"License-Expression is {metadata['License-Expression']}, expected MIT")
+    if shipped_license is None:
+        fail(f"{dist}/licenses/LICENSE is missing")
+    root_license = pathlib.Path(__file__).resolve().parent.parent / "LICENSE"
+    if shipped_license.splitlines() != root_license.read_bytes().splitlines():
+        fail("the wheel's LICENSE differs from the repository's; copy LICENSE to python/LICENSE")
+    ok("License-Expression MIT, and the repository's LICENSE is in the wheel")
     for n in names:
         print(f"      {n}")
 
