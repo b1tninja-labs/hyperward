@@ -50,6 +50,9 @@ now killed, 9 are equivalent, and 4 were written with their tests. The totals an
   survivors were then rerun with the new `python/tests/test_sweep.py` added to that selection.
 - Two mutants (CV81 and CV82) leave a child process holding the test host's pipe, so the run hangs until the child is killed by
   hand; a hang is a failure of the test that watches for the leaked child, and both are recorded as killed.
+- The generating script was not kept. `scripts/mutate.py` (2026-12-16) is a new, smaller reproducer: it applies one row of a table
+  (file, replaced text, optional occurrence) to a scratch copy outside the repository, runs a test command there and reports
+  KILLED, SURVIVED or NOT-FOUND. The tables above remain the record of the eight sweeps; none was replayed through the tool.
 
 ## What was added
 
