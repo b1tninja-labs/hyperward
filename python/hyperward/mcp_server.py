@@ -1810,6 +1810,14 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
                 description="synthetic (default) or legacy, an emulated adapter that only a generation 1 VM has and needs to network boot (PXE). A generation 2 VM refuses legacy and network boots from a synthetic adapter."
             ),
         ] = "synthetic",
+        mac_address: Annotated[
+            str | None,
+            Field(
+                description="A static MAC address for the adapter: 12 hex digits, or six pairs separated by ':' or '-'. Multicast and all-zero addresses are refused. Omit for a dynamic address. Not yet run on a real host.",
+                min_length=12,
+                max_length=17,
+            ),
+        ] = None,
         expect_state: ExpectState = None,
     ) -> dict[str, Any]:
         """Adds a network adapter to a VM that is powered off, connected only if a switch is given. Returns the adapter's id for connect_vm_nic,
@@ -1821,6 +1829,7 @@ def build_server(lib: NativeLibrary | None = None) -> MCPServer:
                     name=name,
                     switch=switch,
                     adapter_kind=adapter_kind,
+                    mac_address=mac_address,
                     expect_state=expect_state,
                     lib=lib,
                 )

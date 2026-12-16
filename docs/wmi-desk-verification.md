@@ -286,6 +286,17 @@ Read 2026-12-05. Code: `WmiBackend.Network.cs` `AddNic`, `NetworkLogic.PlanAdd`,
 | Which adapter a Gen1 VM PXE boots from, and the boot order that puts it first | G1, C1 | out of scope | G1 says PXE boot by a legacy adapter works on generation 1; setting the boot order is another operation. C1: `Add-VMNetworkAdapter -IsLegacy` is the PowerShell route; it states no state or generation rule. |
 | Limit on the number of legacy adapters | none | unconfirmed | Not enforced by the code. |
 
+#### add_vm_nic with `mac_address` (static MAC address)
+
+Read 2026-12-16. Code: `WmiBackend.Network.cs` `AddNic`, `MacAddresses.Normalize`. **Written, not run on a host.**
+
+| Method or element | Doc | Result | Note |
+| --- | --- | --- | --- |
+| `Address` is a `string` property of both port classes, "the MAC address of a Ethernet port" | P25, P35 | match | Both pages list it as read-only, as they list every property; the embedded instance of `AddResourceSettings` is what carries it. Whether the provider takes it there is **unconfirmed**. |
+| `StaticMacAddress` is a `boolean` of both classes ("Specifies if the MAC address is static") | P25, P35 | match | Sent `true` with `Address`, `false` otherwise. |
+| Format of `Address` sent: 12 upper-case hex digits, no separators | none | **unconfirmed** | No page read states the format. The code normalizes every accepted spelling to that form and, after the add, compares the read-back `Address` (separators ignored) with it; a difference is a `BACKEND_FAILURE` that names the adapter as added. |
+| Multicast and all-zero addresses are refused by hyperward before the host is asked | none | design | The first octet's low bit set is a group address; the rule is hyperward's own, not a Hyper-V statement. |
+
 ### connect_vm_nic
 
 | Method or element | Doc | Result | Note |

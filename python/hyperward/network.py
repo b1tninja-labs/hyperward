@@ -94,6 +94,7 @@ def add_nic(
     name: str | None = None,
     switch: Switch | str | uuid.UUID | None = None,
     adapter_kind: str = "synthetic",
+    mac_address: str | None = None,
     expect_state: VmState | str | None = None,
     lib: NativeLibrary | None = None,
 ) -> Nic:
@@ -104,9 +105,13 @@ def add_nic(
     INVALID_ARGUMENT). A legacy adapter connected to a switch follows the same switch policy. The legacy
     kind has not run on a real Hyper-V.
 
+    `mac_address` asks for a static MAC address (12 hex digits, or six pairs separated by ":" or "-"),
+    for example to pre-register a PXE lab client. A multicast or all-zero address is refused. Setting a
+    static address has not run on a real Hyper-V.
+
     Raises HyperWardError: INVALID_STATE unless the VM is Off, POLICY_DENIED for a switch the
-    switch policy does not allow, NOT_FOUND, INVALID_ARGUMENT for an unknown kind or a legacy
-    adapter on a generation 2 VM. expect_state: see hyperward.power.power.
+    switch policy does not allow, NOT_FOUND, INVALID_ARGUMENT for an unknown kind, a malformed MAC
+    address or a legacy adapter on a generation 2 VM. expect_state: see hyperward.power.power.
     """
     guard = expect_kwargs(expect_state)
     lib = lib or load()
@@ -118,6 +123,8 @@ def add_nic(
     if adapter_kind != "synthetic":
         # Sent only when it is not the default, so a request that asks for nothing new is the request an older library accepts.
         request["adapter_kind"] = adapter_kind
+    if mac_address is not None:
+        request["mac_address"] = mac_address
     return Nic.from_json(lib.vm_nic_add(str(resolve(vm, lib)), request, **guard))
 
 

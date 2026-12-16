@@ -84,7 +84,9 @@ public static class NetworkOperations
             RequireAllowedSwitch(policy, backend, id, "vm_nic_add");
         }
 
-        return backend.AddNic(vm, request with { AdapterKind = kind });
+        // A static address is checked and handed on in one form (12 upper-case hex digits), so the backend never parses what a caller typed.
+        var mac = request.MacAddress is null ? null : MacAddresses.Normalize(request.MacAddress);
+        return backend.AddNic(vm, request with { AdapterKind = kind, MacAddress = mac });
     }
 
     /// <summary>Connects an adapter to a switch, or disconnects it when the switch is null. Provision, on the VM.</summary>

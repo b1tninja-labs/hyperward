@@ -1031,8 +1031,9 @@ public sealed class InMemoryBackend(IEnumerable<VmInfo> vms) : IHyperVBackend
                 throw new HyperWardException(ErrorCode.NotFound, $"No switch {id}. list_vswitches shows the switches that exist.");
             }
 
+            var mac = request.MacAddress is null ? null : MacAddresses.Normalize(request.MacAddress);
             var nic = new NicInfo(
-                $"Microsoft:{vmId:D}\\{Guid.NewGuid():D}", vmId, request.Name ?? (kind == NicKinds.Legacy ? "Legacy Network Adapter" : "Network Adapter"), request.SwitchId, null, kind);
+                $"Microsoft:{vmId:D}\\{Guid.NewGuid():D}", vmId, request.Name ?? (kind == NicKinds.Legacy ? "Legacy Network Adapter" : "Network Adapter"), request.SwitchId, mac, kind);
             _nics.Add(nic);
             return nic;
         }

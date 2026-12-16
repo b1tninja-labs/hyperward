@@ -339,6 +339,50 @@ public sealed class NetworkTests
         Assert.Equal(["synthetic", "synthetic", "legacy"], NetworkOperations.ListNics(policy, backend, vm).Select(n => n.Kind));
     }
 
+    [Theory]
+    [InlineData("00155D010203", "00155D010203")]
+    [InlineData("00:15:5d:01:02:03", "00155D010203")]
+    [InlineData("00-15-5D-01-02-03", "00155D010203")]
+    public void AStaticMacAddressIsKeptInOneForm_AndListShowsIt(string given, string stored)
+    {
+        var (backend, vm) = Host(1);
+        var policy = Provision();
+        var nic = NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest(MacAddress: given));
+        Assert.Equal(stored, nic.MacAddress);
+        Assert.Equal(stored, NetworkOperations.ListNics(policy, backend, vm).Single(n => n.Id == nic.Id).MacAddress);
+        Assert.Null(NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest()).MacAddress);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("00155D01020")]
+    [InlineData("00155D0102030")]
+    [InlineData("00155D01020G")]
+    [InlineData("00:15-5D:01:02:03")]
+    [InlineData("00:15:5D:01:02:0")]
+    [InlineData("0:15:5D:01:02:033")]
+    [InlineData("000000000000")]
+    [InlineData("00:00:00:00:00:00")]
+    [InlineData("01005E000001")]
+    [InlineData("FFFFFFFFFFFF")]
+    [InlineData("00155D01020\n")]
+    [InlineData(" 00155D010203")]
+    public void AMalformedMulticastOrAllZeroMacAddressIsRefusedBeforeTheBackendRuns(string bad)
+    {
+        var (backend, vm) = Host(1);
+        Assert.Equal(ErrorCode.InvalidArgument, CodeOf(() => NetworkOperations.AddNic(Provision(), backend, vm, new AddNicRequest(MacAddress: bad))));
+        Assert.DoesNotContain(NetworkOperations.ListNics(Provision(), backend, vm), n => n.MacAddress is not null);
+    }
+
+    [Fact]
+    public void AMacAddressRequestIsReadFromJsonAsMacAddress_AndAStaticOneNeedsTheSameProvisionTier()
+    {
+        var request = System.Text.Json.JsonSerializer.Deserialize("""{"mac_address":"00:15:5d:01:02:03"}""", HyperWardJsonContext.Default.AddNicRequest);
+        Assert.Equal("00:15:5d:01:02:03", request!.MacAddress);
+        var (backend, vm) = Host(1);
+        Assert.Equal(ErrorCode.PolicyDenied, CodeOf(() => NetworkOperations.AddNic(Policy.ReadOnly, backend, vm, request)));
+    }
+
     [Fact]
     public void TheKindWordIsMatchedInLowerCase_AndAnythingElseIsRefusedBeforeTheBackendRuns()
     {

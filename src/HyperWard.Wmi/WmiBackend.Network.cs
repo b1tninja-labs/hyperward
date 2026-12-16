@@ -272,23 +272,32 @@ public sealed partial class WmiBackend
         var portClass = PortClassOf(kind);
         var before = SettingIds(session, vmId, portClass, _ => true);
         // The emulated class lists no VirtualSystemIdentifiers and no DeviceNamingEnabled (its page), so neither is sent for a legacy
-        // adapter. StaticMacAddress is false for both: the emulated page's MOF shows TRUE as the class default, so it is sent explicitly,
-        // for a dynamic MAC like the synthetic adapter's. Unverified: that the provider accepts all of this on a hand-written instance.
-        AddResource(app, session, service, vssd, kind == NicKinds.Legacy
-            ? ResourceXml(
-                portClass,
-                ("ResourceType", "uint16", ResourceTypeAdapter.ToString()),
-                ("ResourceSubType", "string", EmulatedPortSubType),
-                ("ElementName", "string", request.Name ?? "Legacy Network Adapter"),
-                ("StaticMacAddress", "boolean", "false"))
-            : ResourceXml(
-                portClass,
-                ("ResourceType", "uint16", ResourceTypeAdapter.ToString()),
-                ("ResourceSubType", "string", PortSubType),
-                ("ElementName", "string", request.Name ?? "Network Adapter"),
-                ("VirtualSystemIdentifiers", "string[]", Guid.NewGuid().ToString("B").ToUpperInvariant()),
-                ("StaticMacAddress", "boolean", "false")),
-            "add adapter");
+        // adapter. StaticMacAddress is false for both unless a MAC address is asked for: the emulated page's MOF shows TRUE as the class
+        // default, so it is sent explicitly. A requested address goes in Address (12 hex digits, no separators; the pages list Address as
+        // string and say nothing of its format) with StaticMacAddress true. Unverified: that the provider accepts all of this on a
+        // hand-written instance, and the format of Address; the read-back below says if it did not take.
+        var mac = request.MacAddress is null ? null : MacAddresses.Normalize(request.MacAddress);
+        var isStatic = mac is not null;
+        var staticFlag = ("StaticMacAddress", "boolean", isStatic ? "true" : "false");
+        (string, string, string)[] common =
+        [
+            ("ResourceType", "uint16", ResourceTypeAdapter.ToString()),
+            ("ResourceSubType", "string", kind == NicKinds.Legacy ? EmulatedPortSubType : PortSubType),
+            ("ElementName", "string", request.Name ?? (kind == NicKinds.Legacy ? "Legacy Network Adapter" : "Network Adapter")),
+        ];
+        var members = new List<(string, string, string)>(common);
+        if (kind != NicKinds.Legacy)
+        {
+            members.Add(("VirtualSystemIdentifiers", "string[]", Guid.NewGuid().ToString("B").ToUpperInvariant()));
+        }
+
+        members.Add(staticFlag);
+        if (mac is not null)
+        {
+            members.Add(("Address", "string", mac));
+        }
+
+        AddResource(app, session, service, vssd, ResourceXml(portClass, [.. members]), "add adapter");
         var port = NewSetting(session, vmId, portClass, _ => true, before);
         RequireKind(port, kind);
 
@@ -314,9 +323,16 @@ public sealed partial class WmiBackend
             }
         }
 
-        var mac = port["Address"] as string;
+        var assigned = port["Address"] as string;
+        if (mac is not null && !string.Equals(assigned?.Replace(":", "").Replace("-", ""), mac, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new HyperWardException(
+                ErrorCode.BackendFailure,
+                $"The adapter was added but its MAC address reads back as '{assigned}', not the requested {mac}. It has to be fixed or removed by hand.");
+        }
+
         return new NicInfo(
-            port["InstanceID"] as string ?? string.Empty, vmId, port["ElementName"] as string ?? string.Empty, request.SwitchId, string.IsNullOrEmpty(mac) ? null : mac, kind);
+            port["InstanceID"] as string ?? string.Empty, vmId, port["ElementName"] as string ?? string.Empty, request.SwitchId, string.IsNullOrEmpty(assigned) ? null : assigned, kind);
     });
 
     /// <inheritdoc />

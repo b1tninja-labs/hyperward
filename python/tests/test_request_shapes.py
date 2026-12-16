@@ -143,6 +143,14 @@ def test_add_nic_sends_adapter_kind_only_when_it_is_not_the_default() -> None:
     assert lib.calls[1][1][1] == {"name": "pxe", "adapter_kind": "legacy"}
 
 
+def test_add_nic_sends_a_mac_address_only_when_one_is_given() -> None:
+    lib = RecordingLib()
+    network.add_nic(VM, lib=lib)  # type: ignore[arg-type]
+    network.add_nic(VM, mac_address="00:15:5d:01:02:03", lib=lib)  # type: ignore[arg-type]
+    assert lib.calls[0][1][1] == {}
+    assert lib.calls[1][1][1] == {"mac_address": "00:15:5d:01:02:03"}
+
+
 def test_a_nic_lists_its_kind_and_a_missing_kind_reads_as_synthetic() -> None:
     base = {"id": "i", "vm_id": str(VM), "name": "n", "switch_id": None}
     assert Nic.from_json({**base, "kind": "legacy"}).kind == "legacy"

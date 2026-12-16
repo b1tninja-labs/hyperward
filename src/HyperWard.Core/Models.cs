@@ -245,8 +245,79 @@ public sealed record SwitchInfo(Guid Id, string Name, string? Type);
 /// <param name="Name">The adapter's name. Null leaves Hyper-V's default.</param>
 /// <param name="SwitchId">The switch to connect it to. Null leaves it disconnected.</param>
 /// <param name="AdapterKind">"synthetic" (the default when null) or "legacy" (an emulated adapter, which only a generation 1 VM has and which a generation 1 VM needs to boot from the network). See <see cref="NicKinds"/>.</param>
+/// <param name="MacAddress">A static MAC address for the adapter (12 hex digits, or six pairs separated by <c>:</c> or <c>-</c>; see <see cref="MacAddresses"/>). Null leaves a dynamic one.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record AddNicRequest(string? Name = null, Guid? SwitchId = null, string? AdapterKind = null);
+public sealed record AddNicRequest(string? Name = null, Guid? SwitchId = null, string? AdapterKind = null, string? MacAddress = null);
+
+/// <summary>Strict checking of a MAC address a caller asks for.</summary>
+public static class MacAddresses
+{
+    /// <summary>
+    /// Returns the address as 12 upper-case hex digits. Accepts 12 hex digits, or six pairs separated all by <c>:</c> or all by <c>-</c>.
+    /// Refuses anything else, an all-zero address, and a group (multicast) address, whose first octet has its low bit set.
+    /// </summary>
+    public static string Normalize(string? text)
+    {
+        if (text is null)
+        {
+            throw Bad("A MAC address is required.");
+        }
+
+        string digits;
+        if (text.Length == 12)
+        {
+            digits = text;
+        }
+        else if (text.Length == 17 && (text[2] == ':' || text[2] == '-'))
+        {
+            var separator = text[2];
+            var builder = new System.Text.StringBuilder(12);
+            for (var i = 0; i < 17; i++)
+            {
+                if (i % 3 == 2)
+                {
+                    if (text[i] != separator)
+                    {
+                        throw Bad("A MAC address separates its six pairs with one kind of separator, all ':' or all '-'.");
+                    }
+                }
+                else
+                {
+                    builder.Append(text[i]);
+                }
+            }
+
+            digits = builder.ToString();
+        }
+        else
+        {
+            throw Bad("A MAC address is 12 hex digits, or six pairs of hex digits separated by ':' or '-'.");
+        }
+
+        foreach (var c in digits)
+        {
+            if (!(c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F'))
+            {
+                throw Bad("A MAC address has only hex digits (0 to 9, a to f).");
+            }
+        }
+
+        digits = digits.ToUpperInvariant();
+        if (digits.All(c => c == '0'))
+        {
+            throw Bad("A MAC address of all zeros is not a usable address.");
+        }
+
+        if ((Convert.ToInt32(digits[..2], 16) & 1) != 0)
+        {
+            throw Bad("A MAC address whose first octet is odd is a multicast address, not an adapter's.");
+        }
+
+        return digits;
+    }
+
+    private static HyperWardException Bad(string message) => new(ErrorCode.InvalidArgument, message);
+}
 
 /// <summary>The kinds of VM network adapter the add-adapter operation can make, and the rules about them.</summary>
 public static class NicKinds
