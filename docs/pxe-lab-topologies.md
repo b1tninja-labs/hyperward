@@ -128,7 +128,9 @@ DHCPv6 relays are answered from a listed source in matching Relay-reply messages
 
 **Purpose.** Exercise `pxeserve`'s HTTP Boot responder: a DHCP offer with a URL, then an HTTP GET.
 
-**Hyper-V.** Nothing is documented. HTTP Boot is not a Hyper-V setting, and "no Microsoft page says" the generation 2 firmware attempts it [pxekit runbook section 6 and research note]. I did not find otherwise; the `uefi` reader of `primarysource` was unavailable in this session (its index has an older schema version), so the UEFI text on HTTP Boot (the `HTTPClient` vendor class, section 24.7.4.1.1 in pxekit's notes) was **not re-read here**. IANA's architecture values 15 and 16 for HTTP Boot are quoted from pxekit's note, also not re-read [pxekit].
+**Hyper-V.** Nothing is documented. HTTP Boot is not a Hyper-V setting, and "no Microsoft page says" the generation 2 firmware attempts it [pxekit runbook section 6 and research note]. I did not find otherwise. Re-read 2026-12-16 with the `uefi` tools of `primarysource`: UEFI Specification 2.11, section 24.7.4.1.1 "Client broadcast" <https://uefi.org/specs/UEFI/2.11/24_Network_Protocols_SNP_PXE_BIS.html#client-broadcast> (`uefi:uefi-2.11§24.7.4.1.1`, span sha256:efda008e40786249). It says the HTTP Boot client's DHCP Discover carries option 93 (client system architecture) with 0x0F for x86 UEFI HTTP Boot and 0x10 for x64 UEFI HTTP Boot, and option 60 (vendor class identifier) set to "HTTPClient:Arch:XXXX:UNDI:YYYZZZ"; a service that recognizes the HTTP extensions must answer with option 60 set to "HTTPClient". The values 15 and 16 are therefore confirmed from this section; the IANA registry itself was not read.
+
+**Measured (run 8, `docs/pxe-lab.md`, 2026-12-15).** Hyper-V Generation 2 sent only the PXE class `PXEClient:Arch:00007:UNDI:003000` (architecture 7), never `HTTPClient` or architecture 16, and booted through the TFTP fallback. With that firmware, VM configuration and boot order it did not attempt UEFI HTTP Boot.
 
 **Switch and settings.** Same as the baseline (setup 1) or setup 2; guest on a synthetic adapter, Secure Boot off for the first pass [pxekit]. HTTP rides TCP, so the host or guest firewall needs the TCP port. pxeserve's HTTP Boot answer has been exercised only in ProxyDHCP mode against a simulated client; whether full DHCP mode answers an `HTTPClient` discover, and whether firmware accepts it, is untested [pxekit].
 
@@ -229,7 +231,7 @@ All `[open]`; added to `ROADMAP.md` in this change under milestone M4. None take
 - Whether DHCP guard drops a relay's forwarded offers or a ProxyDHCP offer (sections 5 and 9).
 - Whether a Windows relay role or a Linux relay agent works on an Internal switch, and the config of either (section 5).
 - Windows' ability to send router advertisements on a `vEthernet` and the `-ManagementOS` VLAN form (sections 6 and 8).
-- The UEFI text on HTTP Boot and the IANA architecture values 15 and 16, not re-read: the `uefi` index was out of date in this session (section 7).
+- The IANA architecture registry values 15 and 16 were not read; the UEFI text (section 24.7.4.1.1) was re-read 2026-12-16 (section 7).
 - RFC 5970 section 3.1, RFC 9915 sections 5 and 7.1 (only located by search or grep), RFC 3046 and RFC 4861 (not read).
 - Whether a Windows socket bound to `0.0.0.0:67` collides with the internet-sharing socket on `172.31.80.1:67` (section 10).
 - Anything about what a Hyper-V guest sends or does: no capture exists (pxekit D7).
