@@ -141,6 +141,7 @@ class Options:
     memory_mb: int
     emit_json: bool
     extra_args: list[str] = dataclasses.field(default_factory=list)
+    marker_ocr: str | None = None
 
     @property
     def switch(self) -> str:
@@ -230,7 +231,7 @@ def evaluate_level1(
     log_text: str, scenario: Scenario, boot_file: str, hash_ok: bool, server_alive: bool
 ) -> dict[str, Any]:
     """Level 1 of the runbook's "What pass means": offered for the guest's MAC, then served over TFTP or HTTP, with no
-    refused or dropped line for that MAC. Level 2 (the guest ran the program) needs a marker program that does not exist yet."""
+    refused or dropped line for that MAC. Level 2 (the guest ran the program) is evaluate_level2."""
     rows = [parse_log_line(line) for line in log_text.splitlines() if line.strip()]
     wanted = "http" if scenario.http else "tftp"
     observed = sorted(
@@ -289,8 +290,72 @@ def evaluate_level1(
         "observed_class_and_arch": observed,
         "served_line_names_the_file": names_file,
         "decision_lines": len(rows),
-        "level2": "not achievable: no marker boot program exists yet (pxekit row hv.nbp)",
+        "level2": "SKIPPED: --marker-ocr not given (the marker on the console screenshot was not checked)",
     }
+
+
+MARKERS = {False: "PXEKIT-NBP-BIOS-OK", True: "PXEKIT-NBP-UEFI-OK"}
+
+
+def marker_for(scenario: Scenario) -> str:
+    """The text pxekit's marker boot program draws on the console: one for the BIOS program, one for the UEFI one."""
+    return MARKERS[bool(scenario.uefi_boot)]
+
+
+def squash(text: str) -> str:
+    """Upper case with every whitespace character removed: OCR splits and re-wraps a line at will."""
+    return "".join(text.split()).upper()
+
+
+def evaluate_level2(
+    png: pathlib.Path | None,
+    scenario: Scenario,
+    ocr_command: str | None,
+    timeout: float = 60.0,
+) -> dict[str, Any]:
+    """Level 2 of the runbook's "What pass means": the guest ran the program, so its marker is on the console screenshot.
+
+    The standard library cannot read text out of a PNG, so this is an opt-in hook: `ocr_command` is an executable (a .py
+    file runs under this interpreter) that is run with the PNG path as its last argument, with no shell, and must print
+    the text it read on stdout. With no command the check is SKIPPED, never PASS. PASS means the marker was found;
+    NEGATIVE that the tool ran and did not find it (the guest may be slower, or the OCR may have misread);
+    ERROR that there was nothing to read or the tool failed. The text is the guest's: it is searched, never obeyed."""
+    marker = marker_for(scenario)
+    out: dict[str, Any] = {"marker": marker, "level2": "SKIPPED"}
+    if not ocr_command:
+        out["detail"] = "--marker-ocr not given: the screenshot was not read"
+        return out
+    if png is None or not png.is_file():
+        out.update(level2="ERROR", detail="no console screenshot was saved to read")
+        return out
+    try:
+        done = subprocess.run(
+            [*pxeserve_command(ocr_command), str(png)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+            stdin=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        out.update(level2="ERROR", detail=f"the OCR command did not run: {exc}"[:200])
+        return out
+    if done.returncode != 0:
+        out.update(
+            level2="ERROR",
+            detail=f"the OCR command exited {done.returncode}: {done.stderr.strip()[:150]}",
+        )
+        return out
+    if squash(marker) in squash(done.stdout):
+        out.update(level2="PASS", detail=f"{marker} found in the screenshot text")
+    else:
+        out.update(
+            level2="NEGATIVE",
+            detail=f"{marker} not found in {len(done.stdout)} character(s) of OCR text",
+        )
+    return out
 
 
 # ----------------------------------------------------------------------------------------------
@@ -937,6 +1002,14 @@ class Lab:
             self.say(
                 f"  level 1: {entry['result']['level1']} {entry['result']['reasons'] or ''}"
             )
+            shot = sdir / str(entry.get("console_png", "console.png"))
+            l2 = evaluate_level2(
+                shot if entry.get("console_png") else None, s, o.marker_ocr
+            )
+            entry["result"]["level2"] = l2["level2"]
+            entry["result"]["level2_detail"] = l2["detail"]
+            entry["result"]["level2_marker"] = l2["marker"]
+            self.say(f"  level 2: {l2['level2']} ({l2['detail']})")
         except (ScenarioFailed, HyperWardError) as exc:
             entry["error"] = str(exc)
             self.report["problems"].append(f"scenario {s.key}: {exc}")
@@ -977,7 +1050,8 @@ class Lab:
             if not shot_taken and time.monotonic() > shot_at:
                 shot_taken = self.thumbnail(vm_id, sdir / "console.png", entry)
             time.sleep(0.25)
-        if not shot_taken:
+        if not shot_taken or served_at is not None:
+            # after the file was served, so level 2 reads the screen the program drew and not the earlier one
             self.thumbnail(vm_id, sdir / "console.png", entry)
 
     def thumbnail(self, vm_id: str, path: pathlib.Path, entry: dict[str, Any]) -> bool:
@@ -1121,6 +1195,14 @@ def build_options(argv: Sequence[str] | None) -> Options:
         help="an extra pxeserve flag, repeatable (e.g. --pxeserve-arg=--log-packets)",
     )
     p.add_argument(
+        "--marker-ocr",
+        default=None,
+        metavar="COMMAND",
+        help="level 2: an executable (a .py runs under this interpreter) run with the console PNG path as its last "
+        "argument, no shell; it must print the text it read. The marker PXEKIT-NBP-BIOS-OK or PXEKIT-NBP-UEFI-OK "
+        "is then looked for. Unset: level 2 is SKIPPED",
+    )
+    p.add_argument(
         "--json",
         action="store_true",
         dest="emit_json",
@@ -1146,6 +1228,7 @@ def build_options(argv: Sequence[str] | None) -> Options:
         a.prefix, keys, a.root.resolve() if a.root else None, a.bios_file, a.uefi_file, a.host_ip, a.prefix_length, a.http_port,
         a.pxeserve, run_dir.resolve(), a.execute, a.operator_steps_done, a.go_timeout, a.hold_seconds, a.settle_seconds,
         a.ready_timeout, a.stop_timeout, a.stop_method, a.memory_mb, a.emit_json, list(a.pxeserve_arg),
+        a.marker_ocr,
     )  # fmt: skip
 
 
@@ -1281,7 +1364,7 @@ def execute(lab: Lab) -> int:
         lab.say(
             f"  {key.upper()}: "
             + (
-                f"level 1 {res['level1']} {res['reasons']}"
+                f"level 1 {res['level1']} {res['reasons']}; level 2 {str(res['level2']).split(':')[0]}"
                 if res
                 else f"no result ({entry.get('error')})"
             )

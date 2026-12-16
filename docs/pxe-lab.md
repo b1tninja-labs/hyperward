@@ -12,7 +12,7 @@ It is the hyperward side of the sibling project `pxekit`'s Hyper-V network-boot 
 | `b` | Generation 2, no disk, Secure Boot off | synthetic, `network_boot_protocol` ipv4 | `--arch 7=<uefi file>` |
 | `c` | the same generation 2 VM as `b` | synthetic | `--http-boot-url 16=http://<host ip>:<port>/<uefi file>` and `--http-port` (a measurement: a negative result is a result) |
 
-The boot files come from `--root`, a directory the operator fetched them into (pxekit `docs/assets.md`). The runner downloads and runs no boot loader, hashes each file it will serve (SHA-256, written to `hashes.json` and checked again after the scenario), and never writes into the served root. Level 2 of the runbook ("the guest ran the program") needs a marker program that does not exist yet; the report says so and claims only level 1 (an offer, then the file served, no refusal for that MAC).
+The boot files come from `--root`, a directory the operator fetched them into (pxekit `docs/assets.md`). The runner downloads and runs no boot loader, hashes each file it will serve (SHA-256, written to `hashes.json` and checked again after the scenario), and never writes into the served root. Level 1 is an offer, then the file served, no refusal for that MAC. Level 2 of the runbook ("the guest ran the program") is the marker text `PXEKIT-NBP-BIOS-OK` or `PXEKIT-NBP-UEFI-OK` on the console screenshot (`console.png`, taken again after the file was served). The Python standard library cannot read text out of a PNG and the runner adds no dependency, so level 2 is an opt-in hook: `--marker-ocr COMMAND` names an executable (a `.py` runs under this interpreter) that is run, without a shell, with the PNG path as its last argument and must print the text it read; the marker is matched case- and whitespace-insensitively. The report's `level2` is `PASS`, `NEGATIVE` (the tool ran, no marker), `ERROR` (no screenshot, or the tool failed) or, with no `--marker-ocr`, `SKIPPED`, which is not a pass. No OCR tool is shipped or tested here: the tests use a stub that prints canned text.
 
 ## Dry run (the default)
 
@@ -43,7 +43,7 @@ The host address on `vEthernet (<prefix>_Internal)` (the name hyperward gives th
 - **Generation 2 boot order.** `modify_vm boot_order` is `NOT_IMPLEMENTED` for generation 2 (`pxe.boot-order-gen2`), so scenarios `b` and `c` need the operator's `Set-VMFirmware` step, and the runner cannot read the order back.
 - **Static MAC.** `add_vm_nic` takes no MAC, so the capture's `-ClientMac` comes from `Get-VMNetworkAdapter` after the adapter exists; the runner prints the MAC if the host reports one and records it from the guest's log line.
 - **The host side.** hyperward cannot see the host's own `vEthernet` adapter, so "no other DHCP server on the switch" is checked only against VMs; it cannot assign the host address, a firewall rule or capture packets.
-- **A marker boot program** (`hv.nbp` in pxekit) does not exist, so level 2 is unreachable.
+- **An OCR tool** for level 2: the runner only calls the one named by `--marker-ocr`; none is bundled and the hook has not run against a real screenshot.
 - Every operation used is `written`: `create_vswitch`, `create_vm`, `add_vm_nic` (the legacy kind never ran on a host) and `modify_vm` `boot_order` and `network_boot_protocol`. A first real run is also their verification, and a failure there is a finding about hyperward, not about the lab.
 
 ## Tests

@@ -479,3 +479,60 @@ def test_a_refused_line_for_the_guest_means_no_level_one_pass(
     )
     assert done.returncode == 0
     assert report_of(done.stdout)["scenarios"]["a"]["result"]["level1"] == "NEGATIVE"
+
+
+# ---------------------------------------------------------------- level 2: the marker on the console screenshot
+def _ocr_tool(tmp_path: pathlib.Path, body: str) -> str:
+    tool = tmp_path / "fake_ocr.py"
+    tool.write_text(
+        "import sys\nassert sys.argv[-1].endswith('.png')\n" + body, encoding="utf-8"
+    )
+    return str(tool)
+
+
+def _png(tmp_path: pathlib.Path) -> pathlib.Path:
+    png = tmp_path / "console.png"
+    png.write_bytes(b"\x89PNG not a real image")
+    return png
+
+
+def test_level_two_is_skipped_without_an_ocr_command(tmp_path: pathlib.Path) -> None:
+    res = pxe_lab.evaluate_level2(_png(tmp_path), pxe_lab.SCENARIOS["a"], None)
+    assert res["level2"] == "SKIPPED" and res["marker"] == "PXEKIT-NBP-BIOS-OK"
+
+
+def test_level_two_looks_for_the_marker_of_the_scenarios_firmware(
+    tmp_path: pathlib.Path,
+) -> None:
+    png = _png(tmp_path)
+    ocr = _ocr_tool(tmp_path, "print('boot\\npxekit-nbp-\\nUEFI-ok  done')\n")
+    uefi = pxe_lab.evaluate_level2(png, pxe_lab.SCENARIOS["b"], ocr)
+    assert uefi["level2"] == "PASS" and uefi["marker"] == "PXEKIT-NBP-UEFI-OK"
+    # the UEFI marker is not the BIOS scenario's marker
+    assert pxe_lab.evaluate_level2(png, pxe_lab.SCENARIOS["a"], ocr)["level2"] == (
+        "NEGATIVE"
+    )
+
+
+def test_level_two_errors_when_there_is_nothing_to_read_or_the_tool_fails(
+    tmp_path: pathlib.Path,
+) -> None:
+    a = pxe_lab.SCENARIOS["a"]
+    ocr = _ocr_tool(tmp_path, "print('PXEKIT-NBP-BIOS-OK')\n")
+    assert pxe_lab.evaluate_level2(None, a, ocr)["level2"] == "ERROR"
+    assert pxe_lab.evaluate_level2(tmp_path / "gone.png", a, ocr)["level2"] == "ERROR"
+    failing = _ocr_tool(tmp_path, "print('PXEKIT-NBP-BIOS-OK')\nsys.exit(3)\n")
+    res = pxe_lab.evaluate_level2(_png(tmp_path), a, failing)
+    assert res["level2"] == "ERROR" and "exited 3" in res["detail"]
+    missing = str(tmp_path / "no-such-tool.exe")
+    assert pxe_lab.evaluate_level2(_png(tmp_path), a, missing)["level2"] == "ERROR"
+
+
+def test_the_marker_ocr_option_is_parsed_and_defaults_to_unset(
+    tmp_path: pathlib.Path,
+) -> None:
+    base = ["--root", str(tmp_path), "--run-dir", str(tmp_path / "r")]
+    assert pxe_lab.build_options(base).marker_ocr is None
+    assert pxe_lab.build_options([*base, "--marker-ocr", "tool.py"]).marker_ocr == (
+        "tool.py"
+    )
