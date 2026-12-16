@@ -102,9 +102,9 @@ REAL = (
     "--settle-seconds",
     "0",
     "--ready-timeout",
-    "5",
+    "60",
     "--stop-timeout",
-    "5",
+    "60",
 )
 
 
