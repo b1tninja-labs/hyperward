@@ -3320,3 +3320,18 @@ Suite counts at the end, with other test runs on the same machine: `dotnet test 
 | PY48 | `mcp_server.py:1296` | `pattern="^(scsi\|ide)$",` removed | survived; now killed by `test_the_dvd_tools_say_what_they_do_and_bound_what_they_take` |
 | PY49 | `mcp_server.py:139` | `300` replaced by `3000` | survived; now killed by `test_the_dvd_tools_say_what_they_do_and_bound_what_they_take` |
 | PY50 | `mcp_server.py:1305` | `63` replaced by `630` | survived; now killed by `test_the_dvd_tools_say_what_they_do_and_bound_what_they_take` |
+
+## Linux agent: suites re-run under WSL2 (2026-12-16)
+
+The Linux agent's own sweep is `docs/mutation-sweep-agent-linux.md` (2026-12-04, 472 mutations run). Its row (`mutation.linux-agent`) said the tests were not re-run after that pass. They were re-run on 2026-12-16 at `4beff6a` (the branch `fan-linux`, cut from `mcp-features`), in the WSL2 distro `archlinux` (version 2), on the unchanged `agent-linux/hyperward-agent.c`. The 472 mutations were **not** re-run: only the suites that pin them were.
+
+| Run | Result |
+|---|---|
+| `make check` (static build, `tests/test_agent.py`, AF_VSOCK loopback) | 88 tests, OK, 29.8 s, exit 0 |
+| `make asan` (AddressSanitizer + UBSan, LeakSanitizer on) | 88 tests, OK, 30.4 s, exit 0 |
+| `make fuzz` (`tests/fuzz_agent.py`, seed 3792920023, 300 iterations, 16 scenario kinds) | ok, exit 0 |
+| `scripts\test-linux-agent-wsl.ps1` (`LinuxAgentE2ETests` from the Windows host over AF_HYPERV, agent in the WSL VM) | Passed 5, Failed 0, Skipped 0, 178 ms |
+
+The three make targets ran from a copy of `agent-linux/` outside the repository, so no binary entered the tree. The end-to-end script builds `agent-linux/hyperward-agent` in the tree (git-ignored). It reads `hcsdiag list` and connects to the WSL utility VM only; it does not touch a Hyper-V VM of anyone's, and no Hyper-V mutating script was run. The submodule `ext/CimSharp` had to be initialised in the worktree first for the C# build.
+
+What this does not show: a run on a real Linux guest VM (the agent ran in the WSL2 utility VM), and any new mutation. It confirms that the strengthened suite from 2026-12-04 still passes, and that the 3 kills attributed to `make fuzz` still have a green fuzzer behind them.
