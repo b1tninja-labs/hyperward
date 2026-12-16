@@ -374,6 +374,34 @@ public sealed record NicInfo(string Id, Guid VmId, string Name, Guid? SwitchId, 
     /// an older library has no such member, or the host could not be asked.
     /// </summary>
     public IReadOnlyList<string> IpAddresses { get; init => field = value ?? []; } = [];
+
+    /// <summary>
+    /// The adapter's port security and VLAN settings, read only. Only <c>list_vm_nics</c> fills it; null when the backend could not
+    /// read them or the reply of an older library has no such member (unreported, which is not the same as the defaults).
+    /// </summary>
+    public PortFeatures? PortFeatures { get; init; }
+}
+
+/// <summary>
+/// An adapter's port feature settings as read from the host: the port security flags and the VLAN mode. Absent feature settings
+/// read as the defaults (all flags false, VLAN mode "untagged").
+/// </summary>
+/// <param name="AllowMacSpoofing">Whether the port lets the VM use a source MAC address that is not its own.</param>
+/// <param name="EnableDhcpGuard">Whether DHCP offers from this port are dropped.</param>
+/// <param name="EnableRouterGuard">Whether router advertisements from this port are dropped.</param>
+/// <param name="VlanMode">"untagged" (no VLAN setting), "access", "trunk", "private", or "unknown" for a mode this library does not know.</param>
+/// <param name="AccessVlanId">The access VLAN id in access mode, else null.</param>
+/// <param name="NativeVlanId">The native VLAN id in trunk mode, else null.</param>
+public sealed record PortFeatures(
+    bool AllowMacSpoofing = false,
+    bool EnableDhcpGuard = false,
+    bool EnableRouterGuard = false,
+    string VlanMode = PortFeatures.Untagged,
+    int? AccessVlanId = null,
+    int? NativeVlanId = null)
+{
+    /// <summary>No VLAN setting on the port.</summary>
+    public const string Untagged = "untagged";
 }
 
 /// <summary>Safety tiers. A caller is granted tiers by policy; read-only is the default.</summary>

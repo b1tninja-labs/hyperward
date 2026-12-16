@@ -538,6 +538,16 @@ def _nic_dict(n: Any) -> dict[str, Any]:
         "mac_address": _clean(n.mac_address),
         "kind": _clean(n.kind),
         "ip_addresses": [_clean(a) for a in n.ip_addresses],
+        "port_features": None
+        if n.port_features is None
+        else {
+            "allow_mac_spoofing": n.port_features.allow_mac_spoofing,
+            "enable_dhcp_guard": n.port_features.enable_dhcp_guard,
+            "enable_router_guard": n.port_features.enable_router_guard,
+            "vlan_mode": _clean(n.port_features.vlan_mode),
+            "access_vlan_id": n.port_features.access_vlan_id,
+            "native_vlan_id": n.port_features.native_vlan_id,
+        },
         "untrusted_text": UNTRUSTED_TEXT,
     }
 

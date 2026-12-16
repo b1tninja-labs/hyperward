@@ -33,6 +33,7 @@ namespace HyperWard.Core;
 [JsonSerializable(typeof(IReadOnlyList<SwitchInfo>))]
 [JsonSerializable(typeof(AddNicRequest))]
 [JsonSerializable(typeof(NicInfo))]
+[JsonSerializable(typeof(PortFeatures))]
 [JsonSerializable(typeof(IReadOnlyList<NicInfo>))]
 [JsonSerializable(typeof(ThumbnailInfo))]
 [JsonSerializable(typeof(GuestInfo))]

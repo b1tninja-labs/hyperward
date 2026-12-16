@@ -291,4 +291,33 @@ public class WmiNetworkLogicTests
         Assert.Same(conn, NetworkLogic.PlanRemove(VmState.Off, VmId, P1, ports, [conn]).Connection);
         NetworkLogic.RequireConnectedTo([conn], P1, Sw);
     }
+
+    // ---- Port features (read only) ----
+
+    [Fact]
+    public void FeatureQuery_WalksTheEthernetPortSettingDataComponentFromTheConnection()
+    {
+        var conn = Conn(P1, SwitchPath(Sw));
+        Assert.Equal(
+            $"ASSOCIATORS OF {{Msvm_EthernetPortAllocationSettingData.InstanceID=\"{P1.Replace("\\", "\\\\")}\"}} "
+            + "WHERE AssocClass = Msvm_EthernetPortSettingDataComponent ResultClass = Msvm_EthernetSwitchPortSecuritySettingData",
+            NetworkLogic.FeatureQuery(conn, P1, NetworkLogic.SecurityFeatureClass));
+    }
+
+    [Fact]
+    public void MapPortFeatures_NoRowsIsTheDefaults() =>
+        Assert.Equal(new PortFeatures(), NetworkLogic.MapPortFeatures([], []));
+
+    [Fact]
+    public void MapPortFeatures_ReadsTheSecurityFlagsAndTheVlanMode()
+    {
+        var security = Row("Msvm_EthernetSwitchPortSecuritySettingData", ("AllowMacSpoofing", true), ("EnableDhcpGuard", false), ("EnableRouterGuard", true));
+        var access = Row("Msvm_EthernetSwitchPortVlanSettingData", ("OperationMode", (uint)1), ("AccessVlanId", (ushort)20), ("NativeVlanId", (ushort)7));
+        Assert.Equal(new PortFeatures(true, false, true, "access", 20, null), NetworkLogic.MapPortFeatures([security], [access]));
+
+        var trunk = Row("Msvm_EthernetSwitchPortVlanSettingData", ("OperationMode", (uint)2), ("AccessVlanId", (ushort)20), ("NativeVlanId", (ushort)7));
+        Assert.Equal(new PortFeatures(false, false, false, "trunk", null, 7), NetworkLogic.MapPortFeatures([], [trunk]));
+        Assert.Equal("private", NetworkLogic.MapPortFeatures([], [Row("Msvm_EthernetSwitchPortVlanSettingData", ("OperationMode", (uint)3))]).VlanMode);
+        Assert.Equal("unknown", NetworkLogic.MapPortFeatures([], [Row("Msvm_EthernetSwitchPortVlanSettingData", ("OperationMode", (uint)9))]).VlanMode);
+    }
 }

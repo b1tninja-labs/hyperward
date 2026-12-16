@@ -208,12 +208,34 @@ public sealed partial class WmiBackend
     public IReadOnlyList<NicInfo> ListNics(Guid vmId) => WithVm(vmId, (_, session, vm, _) =>
     {
         var ports = ReadPorts(session, vmId);
-        var nics = MapNics(ports, RelatedSettings(session, vmId, "Msvm_EthernetPortAllocationSettingData"), vmId);
+        var connections = RelatedSettings(session, vmId, "Msvm_EthernetPortAllocationSettingData");
+        var nics = MapNics(ports, connections, vmId)
+            .Select(n => n with { PortFeatures = ReadPortFeatures(session, ConnectionOf(connections, n.Id)) }).ToList();
         // Only a running guest has addresses worth reporting; what the host holds for a stopped one would be stale.
         return VmStateOf(vm) != VmState.Running
             ? nics
             : [.. nics.Select(n => n with { IpAddresses = ReadGuestAddresses(session, ports.First(p => p["InstanceID"] as string == n.Id), n.Id) })];
     });
+
+    // Best effort, like the guest addresses: null (unreported) when the adapter has no connection setting or the host refuses the query.
+    private static PortFeatures? ReadPortFeatures(MiSession session, CimInstance? connection)
+    {
+        if (connection?["InstanceID"] is not string id)
+        {
+            return null;
+        }
+
+        try
+        {
+            return MapPortFeatures(
+                [.. session.QueryInstances(Ns, FeatureQuery(connection, id, SecurityFeatureClass))],
+                [.. session.QueryInstances(Ns, FeatureQuery(connection, id, VlanFeatureClass))]);
+        }
+        catch (MiException)
+        {
+            return null;
+        }
+    }
 
     // Best effort: a failure here (no integration services, or a query this host refuses) must not take the adapter list away.
     private static IReadOnlyList<string> ReadGuestAddresses(MiSession session, CimInstance port, string id)

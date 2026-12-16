@@ -297,3 +297,27 @@ def test_the_mcp_tool_takes_an_adapter_kind_and_lists_it() -> None:
     assert out[2].startswith("ERROR")
     assert "adapter_kind" in "\n".join(out)
     assert out[-1] == "['synthetic']"
+
+
+@needs_mcp
+def test_the_mcp_listing_reports_default_port_features_for_each_of_two_adapters() -> (
+    None
+):
+    out = run_server_case(
+        """
+        await call(c, "add_vm_nic", {"vm": "fake-vm"})
+        await call(c, "add_vm_nic", {"vm": "fake-vm"})
+        nics = await call(c, "list_vm_nics", {"vm": "fake-vm"})
+        print(len(nics))
+        print(sorted(nics[0]["port_features"].items()))
+        print(nics[0]["port_features"] == nics[1]["port_features"])
+        """,
+        HYPERWARD_BACKEND="fake",
+        HYPERWARD_POLICY="read,operate,provision",
+    )
+    assert out == [
+        "2",
+        "[('access_vlan_id', None), ('allow_mac_spoofing', False), ('enable_dhcp_guard', False),"
+        " ('enable_router_guard', False), ('native_vlan_id', None), ('vlan_mode', 'untagged')]",
+        "True",
+    ]

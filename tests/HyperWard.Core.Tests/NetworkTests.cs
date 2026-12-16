@@ -339,6 +339,42 @@ public sealed class NetworkTests
         Assert.Equal(["synthetic", "synthetic", "legacy"], NetworkOperations.ListNics(policy, backend, vm).Select(n => n.Kind));
     }
 
+    [Fact]
+    public void TwoAdaptersOnOneVm_OneLegacyOneSynthetic_ListWithTheirOwnKindSwitchAndDefaultPortFeatures()
+    {
+        var (backend, vm) = Host(1);
+        var policy = Provision();
+        var first = NetworkOperations.CreateSwitch(policy, backend, new CreateSwitchRequest("lab-a"));
+        var second = NetworkOperations.CreateSwitch(policy, backend, new CreateSwitchRequest("lab-b"));
+        var legacy = NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest(AdapterKind: "legacy", SwitchId: first.Id));
+        var synthetic = NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest(AdapterKind: "synthetic", SwitchId: second.Id));
+
+        var listed = NetworkOperations.ListNics(Policy.ReadOnly, backend, vm);
+        Assert.Equal(2, listed.Count);
+        Assert.NotEqual(listed[0].Id, listed[1].Id);
+        var l = Assert.Single(listed, n => n.Id == legacy.Id);
+        var s = Assert.Single(listed, n => n.Id == synthetic.Id);
+        Assert.Equal(("legacy", first.Id), (l.Kind, l.SwitchId));
+        Assert.Equal(("synthetic", second.Id), (s.Kind, s.SwitchId));
+        Assert.All(listed, n => Assert.Equal(new PortFeatures(), n.PortFeatures));
+
+        // The switch policy is applied to each adapter on its own: a switch the policy does not name refuses the second adapter only.
+        var narrow = Policy.Parse("read,provision", null, null, null, first.Id.ToString());
+        Assert.Equal(ErrorCode.PolicyDenied, CodeOf(() => NetworkOperations.AddNic(narrow, backend, vm, new AddNicRequest(SwitchId: second.Id))));
+        Assert.Equal(2, NetworkOperations.ListNics(Policy.ReadOnly, backend, vm).Count);
+    }
+
+    [Fact]
+    public void AGenerationTwoVmTakesTwoSyntheticAdaptersButNoLegacyOne()
+    {
+        var (backend, vm) = Host(2);
+        var policy = Provision();
+        NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest());
+        NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest());
+        Assert.Equal(ErrorCode.InvalidArgument, CodeOf(() => NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest(AdapterKind: "legacy"))));
+        Assert.Equal(["synthetic", "synthetic"], NetworkOperations.ListNics(Policy.ReadOnly, backend, vm).Select(n => n.Kind));
+    }
+
     [Theory]
     [InlineData("00155D010203", "00155D010203")]
     [InlineData("00:15:5d:01:02:03", "00155D010203")]

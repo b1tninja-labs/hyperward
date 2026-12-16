@@ -69,6 +69,56 @@ public static class NetworkLogic
     public static List<string> ReportedAddresses(IEnumerable<CimInstance> configurations) =>
         [.. configurations.SelectMany(c => c["IPAddresses"] as string?[] ?? []).OfType<string>()];
 
+    /// <summary>The class of a port's security feature setting (property names as recorded in docs/pxe-lab-topologies.md).</summary>
+    public const string SecurityFeatureClass = "Msvm_EthernetSwitchPortSecuritySettingData";
+
+    /// <summary>The class of a port's VLAN feature setting.</summary>
+    public const string VlanFeatureClass = "Msvm_EthernetSwitchPortVlanSettingData";
+
+    /// <summary>
+    /// The query for one kind of feature setting of an adapter's connection setting (Msvm_EthernetPortAllocationSettingData):
+    /// Msvm_EthernetPortSettingDataComponent joins it to the Msvm_EthernetSwitchPortFeatureSettingData classes (Microsoft's
+    /// networking sample). Each concrete class is queried by name because nothing read says ResultClass includes subclasses.
+    /// </summary>
+    public static string FeatureQuery(CimInstance connection, string connectionId, string featureClass) =>
+        $"ASSOCIATORS OF {{{connection.ClassName}.InstanceID=\"{connectionId.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"}} "
+        + $"WHERE AssocClass = Msvm_EthernetPortSettingDataComponent ResultClass = {featureClass}";
+
+    /// <summary>
+    /// The port features from the security rows and VLAN rows found (none is the default). OperationMode: 1 Access, 2 Trunk,
+    /// 3 Private, as recorded in docs/pxe-lab-topologies.md; any other value reads "unknown".
+    /// </summary>
+    public static PortFeatures MapPortFeatures(IReadOnlyList<CimInstance> security, IReadOnlyList<CimInstance> vlan)
+    {
+        var sec = security.FirstOrDefault();
+        var v = vlan.FirstOrDefault();
+        var mode = v is null ? PortFeatures.Untagged : ModeOf(v["OperationMode"]);
+        return new PortFeatures(
+            AsBool(sec?["AllowMacSpoofing"]),
+            AsBool(sec?["EnableDhcpGuard"]),
+            AsBool(sec?["EnableRouterGuard"]),
+            mode,
+            mode == "access" ? AsInt(v?["AccessVlanId"]) : null,
+            mode == "trunk" ? AsInt(v?["NativeVlanId"]) : null);
+    }
+
+    private static string ModeOf(object? value) => AsInt(value) switch
+    {
+        1 => "access",
+        2 => "trunk",
+        3 => "private",
+        _ => "unknown",
+    };
+
+    private static bool AsBool(object? value) => value is true;
+
+    private static int? AsInt(object? value) => value switch
+    {
+        null => null,
+        IConvertible c => Convert.ToInt32(c, CultureInfo.InvariantCulture),
+        _ => null,
+    };
+
     /// <summary>One adapter as listed.</summary>
     public static NicInfo MapNic(CimInstance port, string id, Guid vmId, IEnumerable<CimInstance> connections)
     {

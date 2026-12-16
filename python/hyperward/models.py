@@ -168,6 +168,30 @@ class Switch:
 
 
 @dataclass(frozen=True, slots=True)
+class PortFeatures:
+    """An adapter's port security and VLAN settings, read only (list_nics only). vlan_mode is
+    "untagged", "access", "trunk", "private" or "unknown"."""
+
+    allow_mac_spoofing: bool = False
+    enable_dhcp_guard: bool = False
+    enable_router_guard: bool = False
+    vlan_mode: str = "untagged"
+    access_vlan_id: int | None = None
+    native_vlan_id: int | None = None
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> PortFeatures:
+        return cls(
+            allow_mac_spoofing=bool(data.get("allow_mac_spoofing")),
+            enable_dhcp_guard=bool(data.get("enable_dhcp_guard")),
+            enable_router_guard=bool(data.get("enable_router_guard")),
+            vlan_mode=data.get("vlan_mode") or "untagged",
+            access_vlan_id=data.get("access_vlan_id"),
+            native_vlan_id=data.get("native_vlan_id"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Nic:
     """A VM's network adapter. switch_id is None when it is not connected. kind is "synthetic" or
     "legacy" (an emulated adapter, which only a generation 1 VM has); a library that does not report it
@@ -183,10 +207,12 @@ class Nic:
     mac_address: str | None
     kind: str = "synthetic"
     ip_addresses: tuple[str, ...] = ()
+    port_features: PortFeatures | None = None
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Nic:
         switch = data.get("switch_id")
+        features = data.get("port_features")
         return cls(
             id=data["id"],
             vm_id=uuid.UUID(data["vm_id"]),
@@ -195,6 +221,7 @@ class Nic:
             mac_address=data.get("mac_address"),
             kind=data.get("kind") or "synthetic",
             ip_addresses=tuple(data.get("ip_addresses") or ()),
+            port_features=PortFeatures.from_json(features) if features else None,
         )
 
 
