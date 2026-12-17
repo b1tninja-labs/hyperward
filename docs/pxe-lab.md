@@ -1,6 +1,6 @@
 # The PXE boot lab runner
 
-Status: written 2026-12-14. **Not run on a host.** `scripts/lab/pxe_lab.py` has run only against the in-memory backend and a stub of `pxeserve` (22 tests in `tests/lab/test_lab_pxe_lab.py`, passed on 2026-12-14 on the branch that added them). Everything it asks of Hyper-V is `written`, not `verified` (`ROADMAP.md` row `pxe.lab-runner`).
+Status: written 2026-12-14. **Not run on a host.** `scripts/lab/pxe_lab.py` has run only against the in-memory backend and a stub of `pxeserve` (32 tests in `tests/lab/test_lab_pxe_lab.py`, counted with `pytest --collect-only` on 2026-12-16 at `4e18fda`; 22 of them passed on 2026-12-14 on the branch that added them). Everything it asks of Hyper-V is `written`, not `verified` (`ROADMAP.md` row `pxe.lab-runner`).
 
 It is the hyperward side of the sibling project `pxekit`'s Hyper-V network-boot lab: pxekit's `docs/hyperv-runbook.md` says hyperward creates the switch and the VMs and runs `pxeserve`, and `docs/hyperward-contract.md` there says how `pxeserve` is started and stopped. This page says what the runner does, what it refuses, and what stays with the operator.
 
