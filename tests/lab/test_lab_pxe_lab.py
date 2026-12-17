@@ -536,3 +536,77 @@ def test_the_marker_ocr_option_is_parsed_and_defaults_to_unset(
     assert pxe_lab.build_options([*base, "--marker-ocr", "tool.py"]).marker_ocr == (
         "tool.py"
     )
+
+
+def test_the_static_mac_option_is_parsed_and_refused_when_malformed(
+    tmp_path: pathlib.Path,
+) -> None:
+    base = ["--root", str(tmp_path), "--run-dir", str(tmp_path / "r")]
+    assert pxe_lab.build_options(base).static_mac is None
+    for text in ("00:15:5d:aa:00:02", "00-15-5D-AA-00-02", "00155daa0002"):
+        got = pxe_lab.build_options([*base, "--static-mac", text, "--scenarios", "b"])
+        assert got.static_mac == "00155DAA0002"
+    for bad in (
+        "",
+        "00:15:5d:aa:00",
+        "00:15-5d:aa:00:02",
+        "zz155daa0002",
+        "000000000000",
+        "01:15:5d:aa:00:02",
+    ):
+        with pytest.raises(pxe_lab.Refused):
+            pxe_lab.build_options([*base, "--static-mac", bad, "--scenarios", "b"])
+    with pytest.raises(pxe_lab.Refused):
+        pxe_lab.build_options([*base, "--static-mac", "00155daa0002"])  # a and b: two VMs
+
+
+def test_level_one_with_a_static_mac_looks_only_at_that_mac() -> None:
+    a = pxe_lab.SCENARIOS["a"]
+    log = (
+        'proto=dhcp mac="00:15:5d:aa:00:09" class="PXEClient" arch="0" decision=offered\n'
+        'proto=tftp mac="00:15:5d:aa:00:09" file="u.kpxe" decision=served\n'
+    )
+    assert pxe_lab.evaluate_level1(log, a, "u.kpxe", True, True)["level1"] == "PASS"
+    res = pxe_lab.evaluate_level1(log, a, "u.kpxe", True, True, "00155DAA0001")
+    assert res["level1"] == "NEGATIVE"
+    res = pxe_lab.evaluate_level1(log, a, "u.kpxe", True, True, "00155DAA0009")
+    assert res["level1"] == "PASS" and res["static_mac_used_for_lookup"]
+
+
+def test_the_dry_run_prints_the_static_mac_option(
+    tmp_path: pathlib.Path, root: pathlib.Path
+) -> None:
+    done = run_script(tmp_path, root, "--scenarios", "b", "--static-mac", "00:15:5d:aa:00:01")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "static MAC      00155DAA0001" in done.stdout
+    rep = report_of(done.stdout)
+    assert rep["mutations"] == 0 and rep["static_mac_requested"] == "00155DAA0001"
+
+
+def test_an_invalid_static_mac_is_refused_before_anything_runs(
+    tmp_path: pathlib.Path, root: pathlib.Path
+) -> None:
+    done = run_script(
+        tmp_path, root, "--scenarios", "b", "--static-mac", "01:15:5d:aa:00:01", *REAL,
+        env=lab_env(**{WORD: "1"}),
+    )  # fmt: skip
+    assert done.returncode == 2 and "REFUSED" in done.stdout
+    assert not (tmp_path / "run").exists()
+
+
+@needs_dll
+def test_a_whole_run_with_a_static_mac_records_that_it_read_back_equal(
+    tmp_path: pathlib.Path, root: pathlib.Path
+) -> None:
+    done = run_script(
+        tmp_path, root, "--scenarios", "b,c", "--static-mac", "00:15:5d:aa:00:01", *REAL,
+        env=lab_env(**{WORD: "1"}),
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout + done.stderr
+    rep = report_of(done.stdout)
+    assert rep["static_mac_requested"] == "00155DAA0001"
+    assert rep["static_mac_matches"] is True
+    assert list(rep["static_mac_read_back"]) == ["b"]
+    for key in "bc":
+        res = rep["scenarios"][key]["result"]
+        assert res["level1"] == "PASS" and res["static_mac_used_for_lookup"] == "00155DAA0001"

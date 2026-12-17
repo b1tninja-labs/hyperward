@@ -118,6 +118,28 @@ SCENARIOS = {
 }
 
 
+def normalize_mac(text: str) -> str:
+    """12 upper-case hex digits from 12 hex digits or six pairs joined by one kind of ':' or '-'.
+
+    Refuses anything else, an all-zero address and a multicast one (low bit of the first octet), the
+    same strict rules as hyperward's add_vm_nic.
+    """
+    if len(text) == 17 and text[2] in ":-" and all(c == text[2] for c in text[2::3]):
+        digits = "".join(text[i : i + 2] for i in range(0, 17, 3))
+    else:
+        digits = text
+    if len(digits) != 12 or any(c not in "0123456789abcdefABCDEF" for c in digits):
+        raise Refused(
+            "--static-mac is 12 hex digits or six pairs joined by ':' or '-' (aa:bb:cc:dd:ee:ff)"
+        )
+    digits = digits.upper()
+    if int(digits, 16) == 0:
+        raise Refused("--static-mac is the all-zero address")
+    if int(digits[:2], 16) & 1:
+        raise Refused("--static-mac is a multicast address (low bit of the first octet set)")
+    return digits
+
+
 @dataclasses.dataclass
 class Options:
     prefix: str
@@ -142,6 +164,7 @@ class Options:
     emit_json: bool
     extra_args: list[str] = dataclasses.field(default_factory=list)
     marker_ocr: str | None = None
+    static_mac: str | None = None
 
     @property
     def switch(self) -> str:
@@ -227,12 +250,31 @@ def parse_log_line(line: str) -> dict[str, str]:
     return out
 
 
+def _mac_key(text: str | None) -> str | None:
+    """A MAC from a log line or a read-back, as 12 upper-case hex digits, or None if it is not one."""
+    if not text:
+        return None
+    try:
+        return normalize_mac(text)
+    except Refused:
+        return None
+
+
 def evaluate_level1(
-    log_text: str, scenario: Scenario, boot_file: str, hash_ok: bool, server_alive: bool
+    log_text: str,
+    scenario: Scenario,
+    boot_file: str,
+    hash_ok: bool,
+    server_alive: bool,
+    expected_mac: str | None = None,
 ) -> dict[str, Any]:
     """Level 1 of the runbook's "What pass means": offered for the guest's MAC, then served over TFTP or HTTP, with no
     refused or dropped line for that MAC. Level 2 (the guest ran the program) is evaluate_level2."""
     rows = [parse_log_line(line) for line in log_text.splitlines() if line.strip()]
+    if expected_mac is not None:
+        # The guest has a static MAC: look only at lines for that address, not at whatever else was on the wire.
+        want = _mac_key(expected_mac)
+        rows = [r for r in rows if _mac_key(r.get("mac")) == want]
     wanted = "http" if scenario.http else "tftp"
     observed = sorted(
         {
@@ -287,6 +329,7 @@ def evaluate_level1(
         "level1": "PASS" if not reasons else "NEGATIVE",
         "reasons": reasons,
         "guest_mac": mac,
+        "static_mac_used_for_lookup": expected_mac,
         "observed_class_and_arch": observed,
         "served_line_names_the_file": names_file,
         "decision_lines": len(rows),
@@ -643,6 +686,9 @@ class Lab:
         self.report: dict[str, Any] = {
             "prefix": opts.prefix,
             "mode": "execute" if opts.execute else "dry-run",
+            "static_mac_requested": opts.static_mac,
+            "static_mac_read_back": {},
+            "static_mac_matches": None,
             "scenarios": {},
             "problems": [],
         }
@@ -791,6 +837,10 @@ class Lab:
         self.say(
             f"  switch          {o.switch}  (internal; the only switch this run touches; host adapter {o.interface})"
         )
+        if o.static_mac:
+            self.say(
+                f"  static MAC      {o.static_mac} (add_vm_nic mac_address; level 1 looks up this MAC)"
+            )
         self.say(
             f"  pxeserve        {o.pxeserve or '(not given)'}   bind {o.host_ip}  mode dhcp (safe only because the switch is dedicated)"
         )
@@ -871,6 +921,7 @@ class Lab:
             vm.id,
             switch=self.switch_id,
             adapter_kind="legacy" if s.generation == 1 else "synthetic",
+            mac_address=o.static_mac,
             lib=self.lib,
         )
         listed = hyperward.list_nics(vm.id, lib=self.lib)
@@ -886,6 +937,17 @@ class Lab:
             )
         if mine[0].mac_address:
             self.nic_macs[s.key] = mine[0].mac_address
+        if o.static_mac is not None:
+            back = _mac_key(mine[0].mac_address)
+            self.report["static_mac_read_back"][s.key] = mine[0].mac_address
+            self.report["static_mac_matches"] = (
+                self.report["static_mac_matches"] is not False
+                and back == o.static_mac
+            )
+            if back != o.static_mac:
+                self.say(
+                    f"  WARNING: static MAC {o.static_mac} was requested, the adapter reads back {mine[0].mac_address!r}"
+                )
         if s.generation == 1:
             self._mut()
             after = hyperward.modify_vm(vm.id, boot_order=BOOT_ORDER, lib=self.lib)
@@ -997,7 +1059,12 @@ class Lab:
                 else ""
             )
             entry["result"] = evaluate_level1(
-                text, s, o.boot_file(s), hash_ok, bool(entry.get("alive_at_end"))
+                text,
+                s,
+                o.boot_file(s),
+                hash_ok,
+                bool(entry.get("alive_at_end")),
+                o.static_mac,
             )
             self.say(
                 f"  level 1: {entry['result']['level1']} {entry['result']['reasons'] or ''}"
@@ -1205,6 +1272,13 @@ def build_options(argv: Sequence[str] | None) -> Options:
         "is then looked for. Unset: level 2 is SKIPPED",
     )
     p.add_argument(
+        "--static-mac",
+        default=None,
+        metavar="MAC",
+        help="give the guest adapter this static MAC (add_vm_nic mac_address): 12 hex digits or aa:bb:cc:dd:ee:ff, "
+        "not multicast, not all-zero. Level 1 then looks up this MAC. One VM only (scenario a, or b and/or c)",
+    )
+    p.add_argument(
         "--json",
         action="store_true",
         dest="emit_json",
@@ -1222,6 +1296,12 @@ def build_options(argv: Sequence[str] | None) -> Options:
     keys = [k.strip() for k in a.scenarios.split(",") if k.strip()]
     if not keys or any(k not in SCENARIOS for k in keys) or len(set(keys)) != len(keys):
         raise Refused("--scenarios is a comma list of a, b, c without repeats")
+    static_mac = normalize_mac(a.static_mac) if a.static_mac is not None else None
+    if static_mac and len({SCENARIOS[k].vm_suffix for k in keys}) > 1:
+        raise Refused(
+            "--static-mac gives one address to every VM it creates, and two VMs on one switch must not share it: "
+            "select scenario a, or b and/or c"
+        )
     run_dir = (
         a.run_dir
         or pathlib.Path(tempfile.gettempdir()) / "pxe-runs" / f"{a.prefix}-{stamp()}"
@@ -1230,7 +1310,7 @@ def build_options(argv: Sequence[str] | None) -> Options:
         a.prefix, keys, a.root.resolve() if a.root else None, a.bios_file, a.uefi_file, a.host_ip, a.prefix_length, a.http_port,
         a.pxeserve, run_dir.resolve(), a.execute, a.operator_steps_done, a.go_timeout, a.hold_seconds, a.settle_seconds,
         a.ready_timeout, a.stop_timeout, a.stop_method, a.memory_mb, a.emit_json, list(a.pxeserve_arg),
-        a.marker_ocr,
+        a.marker_ocr, static_mac,
     )  # fmt: skip
 
 
