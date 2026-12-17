@@ -274,9 +274,11 @@ def evaluate_level1(
     refused or dropped line for that MAC. Level 2 (the guest ran the program) is evaluate_level2."""
     rows = [parse_log_line(line) for line in log_text.splitlines() if line.strip()]
     if expected_mac is not None:
-        # The guest has a static MAC: look only at lines for that address, not at whatever else was on the wire.
+        # The guest has a static MAC: of the lines that name a MAC (DHCP), look only at that address's, not at whatever else
+        # was on the wire. TFTP and HTTP lines name no MAC (`mac=-`): they are kept, since the lab's switch is dedicated to
+        # the one guest and dropping them would throw away the proof that the file was served.
         want = _mac_key(expected_mac)
-        rows = [r for r in rows if _mac_key(r.get("mac")) == want]
+        rows = [r for r in rows if _mac_key(r.get("mac")) in (None, want)]
     wanted = "http" if scenario.http else "tftp"
     observed = sorted(
         {
@@ -297,6 +299,8 @@ def evaluate_level1(
     ]
     reasons: list[str] = []
     mac = rows[served[0]].get("mac", "-") if served else None
+    if expected_mac is not None and offered:
+        mac = expected_mac  # the TFTP line names no MAC; the guest is the one whose DHCP lines matched
     if not offered:
         reasons.append(
             "no DHCP offer was logged (no DISCOVER from the guest, a guard, the firewall or the bind)"

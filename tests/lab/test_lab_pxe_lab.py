@@ -575,6 +575,25 @@ def test_level_one_with_a_static_mac_looks_only_at_that_mac() -> None:
     assert res["level1"] == "PASS" and res["static_mac_used_for_lookup"]
 
 
+def test_level_one_with_a_static_mac_keeps_the_tftp_lines_that_name_no_mac() -> None:
+    # The real shape of pxeserve's log (run 9, 2026-12-16): DHCP lines name the MAC, TFTP lines say `mac=-`.
+    b = pxe_lab.SCENARIOS["b"]
+    log = (
+        'proto=dhcp peer="0.0.0.0:68" mac="00:15:5d:aa:77:01" class="PXEClient:Arch:00007:UNDI:003000" arch="7" decision=offered reason="OFFER"\n'
+        'proto=dhcp peer="0.0.0.0:68" mac="00:15:5d:aa:77:99" class="PXEClient:Arch:00007:UNDI:003000" arch="7" decision=offered reason="OFFER"\n'
+        'proto=tftp peer="192.168.77.100:1391" mac=- xid=- class=- arch=- decision=served reason="snponly.efi (1536 bytes)"\n'
+    )
+    res = pxe_lab.evaluate_level1(log, b, "snponly.efi", True, True, "00155DAA7701")
+    assert res["level1"] == "PASS", res
+    assert res["guest_mac"] == "00155DAA7701"
+    # The other guest's offer is not counted: with only that offer on the wire the static MAC was never offered one.
+    only_other = log.splitlines()[1] + "\n" + log.splitlines()[2] + "\n"
+    res = pxe_lab.evaluate_level1(
+        only_other, b, "snponly.efi", True, True, "00155DAA7701"
+    )
+    assert res["level1"] == "NEGATIVE"
+
+
 def test_the_dry_run_prints_the_static_mac_option(
     tmp_path: pathlib.Path, root: pathlib.Path
 ) -> None:
