@@ -1063,6 +1063,8 @@ class Lab:
             return True
         except HyperWardError as exc:
             entry["console_png_error"] = str(exc)[:200]
+            # an earlier capture may still be on disk, but it is not this screen: level 2 must not read it as if it were
+            entry.pop("console_png", None)
             return False
 
     # --- cleanup and the leftover check ------------------------------------------------------
