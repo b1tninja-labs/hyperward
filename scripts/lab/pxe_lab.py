@@ -136,7 +136,9 @@ def normalize_mac(text: str) -> str:
     if int(digits, 16) == 0:
         raise Refused("--static-mac is the all-zero address")
     if int(digits[:2], 16) & 1:
-        raise Refused("--static-mac is a multicast address (low bit of the first octet set)")
+        raise Refused(
+            "--static-mac is a multicast address (low bit of the first octet set)"
+        )
     return digits
 
 
@@ -941,8 +943,7 @@ class Lab:
             back = _mac_key(mine[0].mac_address)
             self.report["static_mac_read_back"][s.key] = mine[0].mac_address
             self.report["static_mac_matches"] = (
-                self.report["static_mac_matches"] is not False
-                and back == o.static_mac
+                self.report["static_mac_matches"] is not False and back == o.static_mac
             )
             if back != o.static_mac:
                 self.say(

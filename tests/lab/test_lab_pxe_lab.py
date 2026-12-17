@@ -557,7 +557,9 @@ def test_the_static_mac_option_is_parsed_and_refused_when_malformed(
         with pytest.raises(pxe_lab.Refused):
             pxe_lab.build_options([*base, "--static-mac", bad, "--scenarios", "b"])
     with pytest.raises(pxe_lab.Refused):
-        pxe_lab.build_options([*base, "--static-mac", "00155daa0002"])  # a and b: two VMs
+        pxe_lab.build_options(
+            [*base, "--static-mac", "00155daa0002"]
+        )  # a and b: two VMs
 
 
 def test_level_one_with_a_static_mac_looks_only_at_that_mac() -> None:
@@ -576,7 +578,9 @@ def test_level_one_with_a_static_mac_looks_only_at_that_mac() -> None:
 def test_the_dry_run_prints_the_static_mac_option(
     tmp_path: pathlib.Path, root: pathlib.Path
 ) -> None:
-    done = run_script(tmp_path, root, "--scenarios", "b", "--static-mac", "00:15:5d:aa:00:01")
+    done = run_script(
+        tmp_path, root, "--scenarios", "b", "--static-mac", "00:15:5d:aa:00:01"
+    )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "static MAC      00155DAA0001" in done.stdout
     rep = report_of(done.stdout)
@@ -609,4 +613,7 @@ def test_a_whole_run_with_a_static_mac_records_that_it_read_back_equal(
     assert list(rep["static_mac_read_back"]) == ["b"]
     for key in "bc":
         res = rep["scenarios"][key]["result"]
-        assert res["level1"] == "PASS" and res["static_mac_used_for_lookup"] == "00155DAA0001"
+        assert (
+            res["level1"] == "PASS"
+            and res["static_mac_used_for_lookup"] == "00155DAA0001"
+        )
