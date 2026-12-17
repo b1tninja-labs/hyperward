@@ -998,7 +998,7 @@ public sealed class InMemoryBackend(IEnumerable<VmInfo> vms) : IHyperVBackend
         lock (_vms)
         {
             var running = RequireVm(vmId).State == VmState.Running;
-            return [.. _nics.Where(n => n.VmId == vmId).Select(n => (running ? n with { IpAddresses = GuestAddressesOf(n) } : n) with { PortFeatures = new PortFeatures() })];
+            return [.. _nics.Where(n => n.VmId == vmId).Select(n => (running ? n with { IpAddresses = GuestAddressesOf(n) } : n) with { PortFeatures = n.SwitchId is null ? null : new PortFeatures() })];
         }
     }
 

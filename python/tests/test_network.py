@@ -305,8 +305,9 @@ def test_the_mcp_listing_reports_default_port_features_for_each_of_two_adapters(
 ):
     out = run_server_case(
         """
-        await call(c, "add_vm_nic", {"vm": "fake-vm"})
-        await call(c, "add_vm_nic", {"vm": "fake-vm"})
+        sw = await call(c, "create_vswitch", {"name": "lab"})
+        await call(c, "add_vm_nic", {"vm": "fake-vm", "switch": sw["id"]})
+        await call(c, "add_vm_nic", {"vm": "fake-vm", "switch": sw["id"]})
         nics = await call(c, "list_vm_nics", {"vm": "fake-vm"})
         print(len(nics))
         print(sorted(nics[0]["port_features"].items()))
@@ -321,3 +322,18 @@ def test_the_mcp_listing_reports_default_port_features_for_each_of_two_adapters(
         " ('enable_router_guard', False), ('native_vlan_id', None), ('vlan_mode', 'untagged')]",
         "True",
     ]
+
+
+@needs_mcp
+def test_the_mcp_listing_reports_no_port_features_for_an_adapter_with_no_switch() -> (
+    None
+):
+    out = run_server_case(
+        """
+        await call(c, "add_vm_nic", {"vm": "fake-vm"})
+        print((await call(c, "list_vm_nics", {"vm": "fake-vm"}))[0]["port_features"])
+        """,
+        HYPERWARD_BACKEND="fake",
+        HYPERWARD_POLICY="read,provision",
+    )
+    assert out == ["None"]

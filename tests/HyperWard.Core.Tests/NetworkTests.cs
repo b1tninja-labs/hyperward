@@ -365,6 +365,21 @@ public sealed class NetworkTests
     }
 
     [Fact]
+    public void AnAdapterWithNoSwitchHasNoPortFeaturesAndAConnectedOneHasTheDefaults()
+    {
+        // The WMI backend has no port settings to read for an adapter with no switch connection, so it reports null; the in-memory
+        // backend agrees, so a caller cannot read "no guard flags" as "isolated" from one backend and not the other.
+        var (backend, vm) = Host(2);
+        var policy = Provision();
+        var sw = NetworkOperations.CreateSwitch(policy, backend, new CreateSwitchRequest("lab-c"));
+        var unconnected = NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest());
+        var connected = NetworkOperations.AddNic(policy, backend, vm, new AddNicRequest(SwitchId: sw.Id));
+        var listed = NetworkOperations.ListNics(Policy.ReadOnly, backend, vm);
+        Assert.Null(Assert.Single(listed, n => n.Id == unconnected.Id).PortFeatures);
+        Assert.Equal(new PortFeatures(), Assert.Single(listed, n => n.Id == connected.Id).PortFeatures);
+    }
+
+    [Fact]
     public void AGenerationTwoVmTakesTwoSyntheticAdaptersButNoLegacyOne()
     {
         var (backend, vm) = Host(2);
