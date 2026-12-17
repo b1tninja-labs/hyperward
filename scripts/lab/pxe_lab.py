@@ -278,7 +278,11 @@ def evaluate_level1(
         # was on the wire. TFTP and HTTP lines name no MAC (`mac=-`): they are kept, since the lab's switch is dedicated to
         # the one guest and dropping them would throw away the proof that the file was served.
         want = _mac_key(expected_mac)
-        rows = [r for r in rows if _mac_key(r.get("mac")) in (None, want)]
+        rows = [
+            r
+            for r in rows
+            if r.get("mac") in (None, "", "-") or _mac_key(r.get("mac")) == want
+        ]
     wanted = "http" if scenario.http else "tftp"
     observed = sorted(
         {
@@ -320,7 +324,8 @@ def evaluate_level1(
         bad = [
             r
             for r in rows
-            if r.get("mac") == mac and r.get("decision") in ("refused", "dropped")
+            if _mac_key(r.get("mac")) == _mac_key(mac)
+            and r.get("decision") in ("refused", "dropped")
         ]
         if bad:
             reasons.append(f"{len(bad)} refused or dropped line(s) for {mac}")

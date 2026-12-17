@@ -594,6 +594,34 @@ def test_level_one_with_a_static_mac_keeps_the_tftp_lines_that_name_no_mac() -> 
     assert res["level1"] == "NEGATIVE"
 
 
+def test_level_one_with_a_static_mac_counts_refused_and_dropped_lines_for_it() -> None:
+    b = pxe_lab.SCENARIOS["b"]
+    ok = (
+        'proto=dhcp mac="00:15:5d:aa:77:01" class="PXEClient" arch="7" decision=offered\n'
+        'proto=tftp mac=- decision=served reason="f.efi (1 bytes)"\n'
+    )
+    assert (
+        pxe_lab.evaluate_level1(ok, b, "f.efi", True, True, "00155DAA7701")["level1"]
+        == "PASS"
+    )
+    for bad in ("refused", "dropped"):
+        log = (
+            ok
+            + f'proto=dhcp mac="00:15:5d:aa:77:01" class="PXEClient" arch="7" decision={bad}\n'
+        )
+        res = pxe_lab.evaluate_level1(log, b, "f.efi", True, True, "00155DAA7701")
+        assert res["level1"] == "NEGATIVE", bad
+    # a line whose MAC is not the guest's (here a broadcast chaddr) is another client's and must not count as an offer
+    other = (
+        'proto=dhcp mac="ff:ff:ff:ff:ff:ff" class="PXEClient" arch="7" decision=offered\n'
+        'proto=tftp mac=- decision=served reason="f.efi (1 bytes)"\n'
+    )
+    assert (
+        pxe_lab.evaluate_level1(other, b, "f.efi", True, True, "00155DAA7701")["level1"]
+        == "NEGATIVE"
+    )
+
+
 def test_the_dry_run_prints_the_static_mac_option(
     tmp_path: pathlib.Path, root: pathlib.Path
 ) -> None:
