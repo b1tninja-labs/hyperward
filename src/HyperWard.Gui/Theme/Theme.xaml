@@ -33,6 +33,19 @@
         </DrawingBrush.Drawing>
     </DrawingBrush>
 
+    <!-- The mark for a Windows contrast theme: the same shapes in the theme's own colours (text, window, highlight), as the fixed teal
+         and amber would not be the colours the person chose. Put on the mark by Appearance.FollowContrast while SystemParameters.HighContrast is on. -->
+    <DrawingBrush x:Key="Brand.Mark.Contrast" Stretch="Uniform">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" Geometry="M32 2.5 C24.5 7.4 16 9.8 6.5 10.2 V31 C6.5 45.6 16.4 56.4 32 61.5 Z" />
+                <GeometryDrawing Brush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" Geometry="M32 2.5 C39.5 7.4 48 9.8 57.5 10.2 V31 C57.5 45.6 47.6 56.4 32 61.5 Z" />
+                <GeometryDrawing Brush="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" Geometry="M25 15 H39 A7 7 0 0 1 46 22 V36 A7 7 0 0 1 39 43 H25 A7 7 0 0 1 18 36 V22 A7 7 0 0 1 25 15 Z M26 20.5 A2.5 2.5 0 0 0 23.5 23 V35 A2.5 2.5 0 0 0 26 37.5 H38 A2.5 2.5 0 0 0 40.5 35 V23 A2.5 2.5 0 0 0 38 20.5 Z" />
+                <GeometryDrawing Brush="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Geometry="M30 25 H34 A2 2 0 0 1 36 27 V31 A2 2 0 0 1 34 33 H30 A2 2 0 0 1 28 31 V27 A2 2 0 0 1 30 25 Z" />
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
     <!-- Spacing: steps of 4. A screen is padded by PagePadding; sections are 16 apart; a label sits 4 above its field. -->
     <Thickness x:Key="PagePadding">24,20,24,16</Thickness>
     <Thickness x:Key="SectionGap">0,16,0,0</Thickness>

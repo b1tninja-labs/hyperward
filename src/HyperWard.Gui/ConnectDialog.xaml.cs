@@ -8,6 +8,7 @@ public partial class ConnectDialog : Window
     public ConnectDialog()
     {
         InitializeComponent();
+        Appearance.Apply(this);
         Loaded += (_, _) => Keyboard.Focus(AddressBox);
     }
 

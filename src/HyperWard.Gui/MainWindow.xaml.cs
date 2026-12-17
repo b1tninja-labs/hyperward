@@ -4,5 +4,10 @@ namespace HyperWard.Gui;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        Appearance.Apply(this);
+        Appearance.FollowContrast(Mark);
+    }
 }

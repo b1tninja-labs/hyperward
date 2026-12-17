@@ -50,7 +50,7 @@
                         DataContext="{Binding Reconnect}" />
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
                     <!-- A shape and not an image, so that UI Automation is not given a picture with no name: the word beside it is the name. -->
-                    <Rectangle Width="30" Height="30" Fill="{StaticResource Brand.Mark}" />
+                    <Rectangle x:Name="Mark" Width="30" Height="30" Fill="{StaticResource Brand.Mark}" />
                     <TextBlock VerticalAlignment="Center" Margin="10,0,0,2" FontSize="20">
                         <Run Text="hyper" /><Run Text="ward" FontWeight="SemiBold" />
                     </TextBlock>
